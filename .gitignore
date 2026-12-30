@@ -1,0 +1,23 @@
+# Original datasets and local-only generated artifacts
+/CASME Ⅱ/
+/CAS(ME)^2/
+/artifacts/
+/runs/
+/reports/
+
+# Local environment and downloaded model weights
+/.venv/
+/.uv-cache/
+/.cache/
+/assets/models/*.task
+/assets/models/*.part
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+/dist/
+/build/
+
+# Upstream has an independent Git history; see configs/project.yaml for the revision.
+/ParameterFreeRCNs-MicroExpressionRec/

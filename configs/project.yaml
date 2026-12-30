@@ -1,0 +1,38 @@
+# Paths are relative to the workspace, never to an external checkout.
+baseline:
+  repo: ParameterFreeRCNs-MicroExpressionRec
+  revision: 0c516cb67d394173148961ea8145304aa71324d2
+  menets_sha256_lf: 37d5979c1d44865cd7462097e5dfb596ad12d966385e793551384b15ddd93b9b
+  args: {num_input: 3, featuremaps: 16, num_classes: 3, num_layers: 1, pool_size: 5, model_version: 3}
+labels: [positive, negative, surprise]
+data:
+  casme2:
+    workbook: CASME Ⅱ/CASME2-coding-20140508.xlsx
+    root: CASME Ⅱ/CASME2_RAW_selected
+    labels: [happiness, disgust, surprise]
+  partb:
+    workbook: CAS(ME)^2/CAS(ME)^2code_final.xlsx
+    root: CAS(ME)^2/selectedpic
+    labels: [positive, negative, surprise]
+# Only the next group is validation; a single subject is held out for testing.
+validation_groups:
+  - [sub01, sub05, sub13, sub26]
+  - [sub02, sub04, sub17, sub24]
+  - [sub03, sub06, sub09, sub20, sub25]
+  - [sub07, sub12, sub14, sub15]
+  - [sub11, sub16, sub19, sub23]
+motion:
+  model: assets/models/face_landmarker.task
+  model_sha256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+  model_url: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+  size: 60
+  # Eye corners and nose bridge, in unmirrored image coordinates.
+  landmark_ids: [33, 133, 362, 263, 168]
+  template: [[12, 22], [24, 22], [35, 22], [47, 22], [29.5, 21]]
+  tvl1: {Tau: 0.25, Lambda: 0.15, Theta: 0.3, ScalesNumber: 5, WarpingsNumber: 5, Epsilon: 0.01, InnerIterations: 30, OuterIterations: 10, ScaleStep: 0.8, Gamma: 0.0, MedianFiltering: 5, UseInitialFlow: false}
+train:
+  batch_size: 16
+  learning_rate: 0.001
+  flip_probability: 0.5
+  max_epochs: 100
+  patience: 15
