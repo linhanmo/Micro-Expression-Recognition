@@ -1,8 +1,7 @@
-"""Load E0 from the pinned author checkout; keep its parameter names and topology."""
+"""Load E0 from the pinned author source; keep its parameter names and topology."""
 
 import hashlib
 import importlib.util
-import subprocess
 from functools import lru_cache
 
 import torch
@@ -16,19 +15,16 @@ SOURCE = REPO / "MeNets.py"
 
 
 def provenance():
-    if not SOURCE.is_file() or not (REPO / ".git").exists():
-        raise FileNotFoundError(f"Clone the RCN-A repository into {REPO} first.")
-    revision = subprocess.check_output(
-        ["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True
-    ).strip()
+    if not SOURCE.is_file():
+        raise FileNotFoundError(f"RCN-A source file not found: {SOURCE}")
     sha = hashlib.sha256(SOURCE.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    if revision != BASE["revision"] or sha != BASE["menets_sha256_lf"]:
+    if sha != BASE["menets_sha256_lf"]:
         raise RuntimeError(
-            "Unexpected upstream revision or modified MeNets.py; check configs/project.yaml."
+            "MeNets.py SHA-256 mismatch; check configs/project.yaml."
         )
     return {
         "source": SOURCE.relative_to(ROOT).as_posix(),
-        "commit": revision,
+        "reference_commit": BASE["revision"],
         "sha256_lf": sha,
         "args": BASE["args"],
     }

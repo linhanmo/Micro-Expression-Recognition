@@ -21,9 +21,13 @@ python -B -m src.mer build
 ```powershell
 New-Item -ItemType Directory -Force '.\assets\models' | Out-Null
 Invoke-WebRequest -Uri 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' -OutFile '.\assets\models\face_landmarker.task'
+# 数据核查与划分
 python -B -m src.mer audit
 python -B -m src.mer split
+# 生成运动图
 python -B -m src.mer prepare --dataset casme2
+# E0 首折预跑
 python -B -m src.mer smoke --test-subject sub01 --seed 42 --models E0
+# 自动化测试
 python -B -m pytest -q tests
 ```

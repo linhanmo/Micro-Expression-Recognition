@@ -18,6 +18,3 @@ __pycache__/
 *.egg-info/
 /dist/
 /build/
-
-# Upstream has an independent Git history; see configs/project.yaml for the revision.
-/ParameterFreeRCNs-MicroExpressionRec/
