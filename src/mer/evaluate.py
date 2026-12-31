@@ -97,22 +97,22 @@ def score(rows, source, selected, seeds, labels):
                 f"Incomplete coverage: {experiment}/{seed}: {len(group)}/{len(targets)}"
             )
         ordered = [group[sid] for sid in targets]
-        batch_rows, row_metrics, counts = score_batch(ordered,truth,experiment,seed,labels)
+        batch_rows, row_metrics, counts = score_batch(ordered, truth, experiment, seed, labels)
         joined.extend(batch_rows)
         metrics.append(row_metrics)
         matrices.extend(counts)
     return joined, metrics, matrices
 
 
-def score_batch(ordered,truth,experiment,seed,labels):
+def score_batch(ordered, truth, experiment, seed, labels):
     """Shared metrics for one seed/model, after checking the dataset-specific keys."""
-    classes=list(range(len(labels)))
-    matrices=[]
+    classes = list(range(len(labels)))
+    matrices = []
     pred, _ = verify_predictions(ordered, experiment, labels)
-    joined=list(
+    joined = [
         {**r, "target": y, "correct": int(y == int(r["prediction"]))}
         for r, y in zip(ordered, truth, strict=True)
-    )
+    ]
     cm = confusion_matrix(truth, pred, labels=classes)
     _, recall, f1, support = precision_recall_fscore_support(
         truth, pred, labels=classes, zero_division=0
@@ -141,7 +141,7 @@ def score_batch(ordered,truth,experiment,seed,labels):
                 **{"pred_" + k: int(cm[i, j]) for j, k in enumerate(labels)},
             }
         )
-    return joined,m,matrices
+    return joined, m, matrices
 
 
 def comparisons(metrics, seeds, labels):

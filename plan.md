@@ -8,7 +8,7 @@
 
 ## 1. 执行看板
 
-**当前进度：P4 代码已就绪，正式实验由用户启动。** 在 [README.md](./README.md) 的 P4 小节按顺序执行预检、训练与汇总。已有首折分数均来自 P3 的内部验证。
+**当前进度：P4 与 P5 已完成，下一步为 P6。** P4 的 378 个训练候选、252 个入选模型及 1,416 条预测已复核。P5 已完成 12 个源库模型重训、38 段外部验证与 118 段库内机制分析。正式结果见 [P4–P5 综合解读](./reports/p5_summary.md)。
 
 | 进度 | 工作 | 进入下一阶段的条件 |
 | --- | --- | --- |
@@ -19,9 +19,24 @@
 | [x] P2 | 复现 E0，跑通一个源库折 | 训练、验证选模、加载权重和逐片段预测闭环可复跑 |
 | [x] P3 | 四区分类、自适应加权与 AU 监督 | 六个候选均通过首折预跑；已保存公共配置与数据版本 |
 | [x] P4 实现 | 训练、恢复、选模、折外推理与独立汇总 | 已用隔离数据验证流程，并预检正式输入 |
-| [ ] P4 正式实验 | 用户启动 21 折、三种子训练与汇总 | 每个模型和种子对每个片段恰有一次折外预测，共 1,416 条 |
-| [ ] P5 | 冻结模型做跨库验证，完成机制分析 | 逐样本结果可重算精度、配对差值和位置分析 |
+| [x] P4 正式实验 | 21 折、三种子训练与汇总 | 1,416 条折外预测，分组、选模和指标重算通过 |
+| [x] P5 | 冻结跨库验证与机制分析 | 456 条预测，126 个折外模型复核，114 段参与部位与遮挡对照 |
 | [ ] P6 | 测量开销，交付原型与论文材料 | 本地能演示两个案例，主要表图可从保存的结果重新生成 |
+
+### 正式结果（均值 ± 三个种子的样本标准差）
+
+| 模型 | CASME II UF1 | CASME II UAR | Part B UF1 | Part B UAR |
+| --- | ---: | ---: | ---: | ---: |
+| E0 全脸 | 57.81% ± 5.88% | 56.57% ± 5.88% | 61.35% ± 4.59% | 61.16% ± 3.69% |
+| E1 区域等权 | 59.05% ± 8.21% | 57.84% ± 8.44% | 55.23% ± 2.74% | 55.45% ± 1.65% |
+| E2 自适应 | 57.90% ± 9.72% | 56.53% ± 8.81% | 52.86% ± 5.75% | 52.45% ± 5.57% |
+| E3 AU 引导 | 63.48% ± 2.78% | 61.82% ± 2.44% | 58.93% ± 3.63% | 60.14% ± 3.68% |
+
+库内 E3 相对 E0 的 UF1、UAR 分别提高 5.67、5.25 个百分点。跨库 E3 相对 E2 的平均 UF1 提高 6.07 个百分点，相对 E0 低 2.41 个百分点。分别讨论位置监督对同结构模型的作用和完整模型相对全脸基线的表现。
+
+[库内报告](./reports/loso_summary.md) · [跨库报告](./reports/partb_summary.md) · [四组配对图](./reports/p5_paired.svg) · [机制分析与案例](./reports/analysis/summary.md)
+
+### 工程预跑记录
 
 **P3 首折记录**：CASME II，种子 42。留出 `sub01`，其余受试者中 84 段训练、31 段验证。外层 3 段不计分。下表列出本次预跑各组的最佳验证结果。
 
@@ -34,9 +49,9 @@
 
 E2 对 31 段分配了 31 组不同的权重，预测类别与 E1 相同。E3 比 E2 多正确识别 1 段正性样本。本次 E0 与 P2 旧存档的逐片段概率存在差异，类别及汇总指标相同；在当前环境复跑原训练循环与 P3 循环，第 58 轮的 E0 权重逐项一致。比较统一使用 P3 同批运行结果。
 
-- [基线对照](./reports/baseline_build.json) · [数据核查](./reports/data_audit.md) · [21 折划分](./artifacts/splits/loso.json) · [P2 原记录](./runs/smoke/E0/seed42/sub01/summary.json)
+- [基线对照](./reports/baseline_build.json) · [数据核查](./reports/data_audit.md) · [21 折划分](./artifacts/splits/loso.json)
 - [P3 验证报告](./reports/p3/seed42/sub01/report.md) · [掩膜叠图](./reports/p3/seed42/sub01/masks.png) · [全部候选](./reports/p3/seed42/sub01/candidates.csv) · [选模结果](./reports/p3/seed42/sub01/selection.csv)
-- [配置与复核记录](./runs/smoke/p3/seed42/sub01/protocol.json) · [选中模型目录索引](./runs/smoke/p3/seed42/sub01/selection.json) · [E3 逐片段预测](./runs/smoke/p3/seed42/sub01/E3/lambda_0.3/validation.csv)
+- [P4 正式配置](./runs/loso/protocol.json) · [P4 模型选择](./runs/loso/selection.csv) · [P4 折外预测](./reports/loso_predictions.csv)
 
 ## 2. 数据基准与纳入规则
 
@@ -158,7 +173,7 @@ E2 对 31 段分配了 31 组不同的权重，预测类别与 E1 相同。E3 �
 
 **P4 运行与验收**：[训练调度](./src/mer/loso.py) 先核对输入版本、分折及缓存。每个候选的 [断点](./src/mer/checkpoint.py) 在第 1 轮、每 5 轮及结束时保存模型、优化器、随机状态、样本顺序与翻转生成器、早停计数及最佳轮次。`--resume` 按协议与文件摘要核对完整性。378 次训练及验证完成后，先固定 `runs/loso/candidates.csv` 和 `selection.csv`，再对 252 个入选模型逐一预测。
 
-[独立汇总](./src/mer/evaluate.py) 从 `runs/loso/predictions.csv` 读取无标签折外预测，按样本、种子、模型与实际受试者核对完整性，再关联标签。应有 `118 × 4 × 3 = 1,416` 条记录。验收文件为 `reports/loso_summary.md`、`reports/loso_predictions.csv`、逐种子及配对指标、混淆矩阵与 `reports/loso_receipt.json`。正式实验完成后再勾选 P4 正式实验。
+[独立汇总](./src/mer/evaluate.py) 从 `runs/loso/predictions.csv` 读取无标签折外预测，按样本、种子、模型与实际受试者核对完整性，再关联标签。应有 `118 × 4 × 3 = 1,416` 条记录。验收文件为 `reports/loso_summary.md`、`reports/loso_predictions.csv`、逐种子及配对指标、混淆矩阵与 `reports/loso_receipt.json`。P4 正式实验与校验均已完成。
 
 ## 7. P5｜跨库泛化与局部证据分析
 
@@ -179,7 +194,12 @@ E2 对 31 段分配了 31 组不同的权重，预测类别与 E1 相同。E3 �
 | AU 是否改善部位选择？（§9.3） | 在同一批可映射片段上，比较 E2、E3 分给标注区域集合 `S` 的权重和减去 `\|S\|/4` | 按区域数量和部位分组报告样本数与差值。初筛中覆盖 1、2、3、4 区的片段为 41、58、15、2，四区全覆盖者单列 |
 | 遮挡动作部位是否更影响分类？（§9.3） | 在标准化前对三通道置零，比较等面积的标注区和未标注区窗口。对照窗口须位于脸内且避开标注区；多位置先在片段内平均 | 分别给出 E0、E3 的“标注区概率下降量 − 对照区概率下降量”、配对差与有效数。两种窗口不能同时构造时仅排除此项 |
 
-**P5 交付**：`runs/transfer/`、`reports/partb_predictions.csv`、`reports/partb_metrics.csv`、`reports/analysis/`。至少整理一例正确预测和一例典型误判，配起始帧、峰值帧、运动图、掩膜、权重及类别间隔贡献。若所有样本均预测正确，则用分类间隔最小的样本补充分析。
+**P5 交付与核对**
+
+- [全源库重训](./src/mer/transfer.py)：由 [21 折验证记录](./runs/transfer/validation_grid.csv) 确定 [12 组训练设置](./runs/transfer/selection.csv)。E3 在 42、2024、2026 下分别采用 λ=0.3、0.3、1.0，轮次为 40、44、33。源库归一化和权重见 [冻结记录](./runs/transfer/frozen.json)。
+- [外部验证](./src/mer/partb.py)：9 名受试者的 38 段全部通过，正性 8、负性 21、惊讶 9。CPU 重载冻结权重后，456 条预测与 CUDA 类别逐一一致。见 [逐种子计数](./reports/partb_metrics.csv) 和 [配对差值](./reports/partb_paired.csv)。
+- [折外机制分析](./src/mer/analysis.py)：使用 [P5 配置](./configs/p5.yaml)。114 段中，E3 分给 AU 标注部位的权重比 E2 高 9.00 个百分点；E3 相对 E0 的等面积遮挡差增加 1.20 个百分点。118 段中，平移敏感度降低 1.42 个百分点，眉部局部形变敏感度增加 1.67 个百分点。
+- [判对案例](./reports/analysis/case_correct.png) 与 [误判案例](./reports/analysis/case_error.png)：取种子 42 下 E3 的组内分类间隔中位数附近样本。图中区分区域权重和真实类相对最强竞争类的带符号贡献。
 
 ## 8. P6｜开销测量与演示原型（方案 §9.4）
 
@@ -199,14 +219,14 @@ E2 对 31 段分配了 31 组不同的权重，预测类别与 E1 相同。E3 �
 
 已实现的命令与克隆步骤见 [README.md](./README.md)。先在根目录克隆作者仓库，再运行 `build` 校验版本与模型。`audit → split → prepare → smoke` 依次完成数据检查、分折、源库预处理和四组首折验证。源库帧目录和作者 Git 工作树保持只读。`prepare` 按配置中的摘要核对 `assets/models/face_landmarker.task`；三张训练样本预览保存在 `reports/preprocess_qc/`，从左至右为起始帧、峰值帧、叠图、应变幅值。
 
-**复跑 P3**：在已激活的项目虚拟环境中执行以下命令。六个候选保存在 `runs/smoke/p3/seed42/sub01/`，报告位于 `reports/p3/seed42/sub01/`；CPU 或指定较短轮次时另建子目录。
+**复跑 P3**：在已激活的项目虚拟环境中执行以下命令。复跑时六个候选将写入 `runs/smoke/p3/seed42/sub01/`，报告位于 `reports/p3/seed42/sub01/`；CPU 或指定较短轮次时另建子目录。
 
 ```powershell
 python -B -m src.mer smoke --test-subject sub01 --seed 42 --models E0 E1 E2 E3
 python -B -m pytest -q tests
 ```
 
-**P4 已实现，待用户正式运行**。当前数据和配置已完成只读预检。按以下顺序执行；中断后重新执行第二条。
+**P4 已完成**。下列为复跑命令，中断后可重新执行第二条。
 
 ```powershell
 python -B -m src.mer loso --device cuda --dry-run
@@ -214,7 +234,7 @@ python -B -m src.mer loso --device cuda --resume
 python -B -m src.mer evaluate --protocol loso
 ```
 
-**P5–P6 待实现接口**：
+**P5 已完成**。下列为复跑命令。
 
 ```powershell
 # P5：源库重训、冻结推理、独立计分及机制分析
@@ -223,7 +243,12 @@ python -B -m src.mer prepare --dataset partb
 python -B -m src.mer predict --protocol transfer
 python -B -m src.mer evaluate --protocol transfer
 python -B -m src.mer analyze --protocol loso
+python -B -m src.mer compare
+```
 
+**下一阶段 P6（待实现）**：使用同种子 E0、E3 全源库权重，在同一 CPU 测量网络与完整流程，并接入原型。
+
+```powershell
 # P6：成本评测、生成论文表图、启动本地原型
 python -B -m src.mer benchmark --models E0 E3
 python -B -m src.mer report

@@ -42,6 +42,7 @@ def main():
     analyze.add_argument("--protocol", choices=["loso"], default="loso")
     for cmd in [refit, predict, analyze]:
         cmd.add_argument("--device", choices=["cpu", "cuda", "auto"], default="auto")
+    commands.add_parser("compare", help="Plot paired P4 and P5 results from completed reports")
     args = parser.parse_args()
     if args.command == "build":
         from .baseline import verify_build
@@ -89,6 +90,10 @@ def main():
         from .analysis import analyze as run_analysis
 
         run_analysis(args.device)
+    elif args.command == "compare":
+        from .compare import compare
+
+        compare()
     elif args.command == "smoke":
         from .train import smoke as run_smoke
 
