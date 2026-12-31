@@ -36,3 +36,14 @@ train:
   flip_probability: 0.5
   max_epochs: 100
   patience: 15
+# Fixed reference landmarks in the aligned 60x60 image (x rightward, y downward).
+# x/y are the landmark extents, pad expands each semi-axis in input pixels.
+# The subject's LEFT eye appears on the RIGHT of an unmirrored image.
+regions:
+  left_eye:  {x: [35, 47], y: [11, 25], pad: [5.5, 2.5]}
+  right_eye: {x: [12, 24], y: [11, 25], pad: [5.5, 2.5]}
+  nose:      {x: [23, 36], y: [24, 40], pad: [3.0, 2.5]}
+  mouth:     {x: [18, 41], y: [41, 56], pad: [4.5, 2.5]}
+experiment:
+  seeds: [42, 2024, 2026]
+  au_lambdas: [0.1, 0.3, 1.0]

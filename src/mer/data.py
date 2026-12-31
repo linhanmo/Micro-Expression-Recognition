@@ -22,11 +22,15 @@ from .common import (
 )
 
 
-def au_votes(raw):
+def au_tally(raw):
+    """Return the normalized training target plus explicitly unmapped codes."""
+    unmapped = []
     votes = [0.0, 0.0, 0.0, 0.0]
     for token in str(raw).upper().split("+"):
         m = re.fullmatch(r"([LR]?)(?:AU)?(\d+)", token.strip())
         if not m:
+            if token.strip() and token.strip() not in {"NONE", "/"}:
+                unmapped.append(token.strip())
             continue
         side, number = m[1], int(m[2])
         if number in {1, 2, 4, 5, 7}:
@@ -39,7 +43,13 @@ def au_votes(raw):
             votes[2] += 1
         elif number in {12, 14, 15, 17, 20, 23, 24, 25, 26}:
             votes[3] += 1
-    return [v / sum(votes) for v in votes] if any(votes) else None
+        else:
+            unmapped.append(f"AU{number}")
+    return ([v / sum(votes) for v in votes] if any(votes) else None), unmapped
+
+
+def au_votes(raw):
+    return au_tally(raw)[0]
 
 
 def annotations(db):

@@ -3,7 +3,10 @@
 import csv
 import hashlib
 import json
+import os
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import yaml
 
@@ -23,11 +26,26 @@ def stable_id(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def save_json(path, data):
+@contextmanager
+def atomic_path(path):
+    """Publish only complete files, including on a Ctrl+C during serialization."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
+    with NamedTemporaryFile(
+        dir=path.parent, prefix="." + path.name + ".", suffix=".tmp", delete=False
+    ) as f:
+        tmp = Path(f.name)
+    try:
+        yield tmp
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def save_json(path, data):
+    with atomic_path(path) as tmp:
+        tmp.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
 
 
 def read_json(path):
@@ -35,8 +53,7 @@ def read_json(path):
 
 
 def save_csv(path, rows, fields=None):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8-sig", newline="") as fh:
+    with atomic_path(path) as tmp, tmp.open("w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.DictWriter(
             fh, fieldnames=fields if fields is not None else list(rows[0]), extrasaction="ignore"
         )
