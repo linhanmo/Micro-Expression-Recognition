@@ -472,7 +472,9 @@ def material(info, cost, stages, tables):
         "",
         "### 4. 离线 Web 演示",
         "",
-        "本地 Web 应用支持视频片段和编号帧目录。左侧播放原始片段，可按标注或逐帧选定起始帧与峰值帧。系统在后台完成人脸配准、运动估计和分类。右侧将四个面部区域从对齐模板映射回原始峰值帧，叠加 E3 的区域权重，也可切换到应变热图或双帧叠加视图。界面显示三类概率和分阶段耗时，支持导出原分辨率 PNG 和 JSON 记录。权重表示各区参与融合的比例；类别方向还取决于对应的分类分数。",
+        "用户只需指定起始帧和结束帧。以起始帧为参照，逐帧配准并计算光流与应变，右侧与原片同步显示区域权重、应变热图或双帧叠加。每帧分别取四区光学应变的第 90 百分位数，以其中最大值刻画局部运动强度。经三角窗平滑后，取强度最高的有效帧作为估计峰值。片段结论来自起始帧与估计峰值帧的分类结果，回放时当前帧的预测与片段结论分别显示。",
+        "",
+        "论文主实验使用标注峰值评测分类器。演示中的选峰是独立的区间处理步骤，界面给出全段累计处理耗时，表中的基准耗时对应一个已知帧对。",
         "",
     ]
     web = REPORTS / "web"
@@ -481,18 +483,20 @@ def material(info, cost, stages, tables):
         if not records or any(r["match"] != "True" for r in records):
             raise ValueError("Web verification incomplete")
         lines += [
-            f"Web 复核采用原始 JPEG 关键帧，覆盖 {len({r['sample_id'] for r in records})} 个片段、两个模型和三个种子，共 {len(records)} 次。对应模型的分类结果均与离线预测一致。截图中的时延为当次操作读数。",
+            f"Web 复核逐帧扫描原始 JPEG 序列，覆盖 {len({r['sample_id'] for r in records})} 个片段、两个模型和三个种子，共 {len(records)} 次。扫描后取出原标注峰值对应的帧对，分类结果均与离线记录一致。",
             "",
         ]
     for name in ("mouth", "sequence"):
         if not all((web / f"{name}.{ext}").is_file() for ext in ("json", "png")):
             continue
         r = read_json(web / f"{name}.json")
+        if not r.get("region_weights") or "offset" not in r:
+            continue
         weights = r["region_weights"]
         top = max(weights, key=weights.get)
         part = {"left_eye": "左眉眼", "right_eye": "右眉眼", "nose": "鼻部", "mouth": "口部"}[top]
         lines += [
-            f"片段 `{r['input']}` 使用种子 {r['seed']} 的折外 E3，{part}权重最高，为 {weights[top]:.2%}。",
+            f"片段 `{r['matched_event']}`（{r['onset']}–{r['offset']}）估计峰值为第 {r['apex']} 帧。种子 {r['seed']} 的折外 E3 中，{part}权重最高，为 {weights[top]:.2%}。",
             "",
             f"![Web 片段识别界面](web/{name}.png)",
             "",

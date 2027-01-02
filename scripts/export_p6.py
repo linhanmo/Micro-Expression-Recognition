@@ -351,7 +351,7 @@ def section_web(doc):
     title(doc, 5, "离线 Web 识别与案例")
     paragraph(
         doc,
-        "在浏览器左侧导入片段，确认起始帧和峰值帧。右侧在峰值帧上显示四区融合权重，可切换至应变热图或双帧叠加，支持导出 PNG 和 JSON。",
+        "选定起止范围后，系统以起始帧为参照，逐帧显示运动与分类结果。对四区局部应变强度进行时间平滑，选取最强时刻作为估计峰值，以该帧对的分类结果作为片段结论。",
     )
     web = REP / "web"
     names = ("mouth", "sequence")
@@ -360,7 +360,7 @@ def section_web(doc):
     for i, name in enumerate(names, 1):
         row = obj(web / f"{name}.json")
         label = {"positive": "正性", "negative": "负性", "surprise": "惊讶"}[row["prediction"]]
-        filename = row["input"].split("/", 1)[1]
+        filename = (row.get("matched_event") or row["input"]).split("/", 1)[-1]
         regions = row["region_weights"]
         part = {"left_eye": "左眉眼", "right_eye": "右眉眼", "nose": "鼻部", "mouth": "口部"}[
             max(regions, key=regions.get)
@@ -368,7 +368,7 @@ def section_web(doc):
         figure(
             doc,
             f"web/{name}.png",
-            f"图 {4 + i}　{filename}：预测为{label}，{part}权重 {max(row['region_weights'].values()):.2%}",
+            f"图 {4 + i}　{filename}：第 {row['apex']} 帧，预测为{label}，{part}权重 {max(row['region_weights'].values()):.2%}",
             14.7,
         )
     if not (web / "verification.csv").is_file():
@@ -378,7 +378,7 @@ def section_web(doc):
         raise ValueError("Web verification incomplete")
     note(
         doc,
-        f"两例均使用原始 JPEG 帧序列，采用种子 {row['seed']}、留出对应受试者的 E3 模型。不同种子和模型的 {len(checks)} 次 Web 复核均与对应离线记录一致。图中的单次时延与表 3 的多次统计分开报告。",
+        f"两例采用种子 {row['seed']} 的折外 E3。{len(checks)} 次扫描中，取原标注峰值帧对复核，分类结果均与离线记录一致。图中显示区间累计处理耗时，表 3 统计单个帧对的耗时。",
     )
 
 
@@ -469,6 +469,8 @@ def main():
         files.extend(
             p for p in (REP / d).iterdir() if p.suffix in [".csv", ".json", ".md", ".svg", ".png"]
         )
+    if (REP / "web/interval_demo.mp4").is_file():
+        files.append(REP / "web/interval_demo.mp4")
     files.extend(
         p for pattern in ["loso_*.csv", "partb_*.csv", "*_confusion.png"] for p in REP.glob(pattern)
     )
