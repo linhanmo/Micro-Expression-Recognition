@@ -43,8 +43,33 @@ def main():
     for cmd in [refit, predict, analyze]:
         cmd.add_argument("--device", choices=["cpu", "cuda", "auto"], default="auto")
     commands.add_parser("compare", help="Plot paired P4 and P5 results from completed reports")
+    bench = commands.add_parser(
+        "benchmark", help="Measure matched E0/E3 CPU performance on raw Part B frames"
+    )
+    bench.add_argument("--models", nargs=2, choices=["E0", "E3"], default=["E0", "E3"])
+    commands.add_parser(
+        "report", help="Regenerate P6 tables and figures from saved timings and experiment records"
+    )
+    web = commands.add_parser("web", help="Serve the browser-based micro-expression workbench")
+    web.add_argument("--port", type=int, default=8765, help="Local HTTP port (default: 8765)")
+    web.add_argument("--open", action="store_true", help="Open the default browser when ready")
     args = parser.parse_args()
-    if args.command == "build":
+    if args.command == "web":
+        from .web import serve
+
+        try:
+            serve(args.port, args.open)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    elif args.command == "benchmark":
+        from .benchmark import run_benchmark
+
+        run_benchmark(args.models)
+    elif args.command == "report":
+        from .paper import report
+
+        report()
+    elif args.command == "build":
         from .baseline import verify_build
 
         verify_build()

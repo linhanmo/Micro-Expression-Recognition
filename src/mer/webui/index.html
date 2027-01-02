@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f3f6f8">
+  <title>微表情分析 · 片段识别</title>
+  <link rel="icon" type="image/svg+xml" href="/ui/mark.svg">
+  <link rel="stylesheet" href="/ui/style.css">
+  <script defer src="/ui/app.js"></script>
+</head>
+<body>
+<header class="mast"><div class="wrap nav">
+  <div class="brand"><img src="/ui/mark.svg" width="39" height="39" alt=""><h1>微表情分析</h1><span>片段识别</span></div>
+  <div class="actions">
+    <button id="settingsBtn" class="plain" aria-label="分析设置"><i data-i="settings"></i><span>设置</span></button>
+    <div class="separator"></div>
+    <button id="samplesBtn" hidden><i data-i="tiles"></i><span>样例</span></button>
+    <button id="importBtn" class="primary"><i data-i="upload"></i><span>导入片段</span></button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="info">
+    <div class="identity">
+      <i data-i="film"></i><span id="sampleTag" hidden>样例</span><strong id="filename">未导入片段</strong>
+      <span class="muted" id="format"></span>
+      <button id="remove" class="icon" title="移除片段" aria-label="移除片段" hidden><i data-i="x"></i></button>
+    </div>
+    <select id="events" aria-label="选择标注事件" hidden></select>
+    <div class="end"><span class="status" id="status" role="status">连接中</span><span id="modelInfo">E3 · 区域融合</span></div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <div class="compare">
+    <section class="panel original" aria-labelledby="sourceTitle">
+      <div class="panelHead"><h2 id="sourceTitle">原始片段</h2><span class="muted" id="origin"></span>
+        <button class="icon expand" data-zoom="input" aria-label="放大原始帧" title="放大原始帧" disabled><i data-i="expand"></i></button>
+      </div>
+      <div class="screen" id="leftPane">
+        <canvas id="raw" aria-label="原始画面" hidden></canvas>
+        <button class="empty" id="drop"><i data-i="upload"></i><strong>点击导入或拖入片段</strong><span>视频文件、帧目录或多张编号图片</span></button>
+        <span id="rawBadge" class="overlay" hidden></span>
+      </div>
+      <div class="controls">
+        <div class="timeline"><div class="track"><b id="rangeFill"></b><b id="startPin"></b><b id="endPin"></b><b id="peakPin" hidden></b></div>
+          <input id="seek" aria-label="浏览片段" type="range" min="0" max="1" value="0" disabled>
+        </div>
+        <div class="player">
+          <button id="prev" class="icon" title="上一帧（←）" aria-label="上一帧" disabled><i data-i="prev"></i></button>
+          <button id="play" class="icon" title="分析并播放 / 暂停（空格）" aria-label="播放" disabled><i data-i="play"></i></button>
+          <button id="next" class="icon" title="下一帧（→）" aria-label="下一帧" disabled><i data-i="next"></i></button>
+          <span id="position">未选择片段</span>
+          <select id="speed" aria-label="播放速度" disabled><option value="0.1">0.1×</option><option value="0.25" selected>0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option></select>
+        </div>
+        <div class="marks">
+          <div class="number"><button id="markStart" title="将当前画面设为起始帧" disabled><b></b>起始帧</button><input type="number" id="onset" min="0" step="1" aria-label="起始帧号" inputmode="numeric" disabled></div>
+          <div class="number"><button id="markEnd" title="将当前画面设为结束帧" disabled><b></b>结束帧</button><input type="number" id="offset" min="0" step="1" aria-label="结束帧号" inputmode="numeric" disabled></div>
+          <button id="run" class="primary" disabled><i data-i="scan"></i><span>开始分析</span></button>
+        </div>
+        <div class="hint"><span id="hint">选择一段包含面部动作的视频或帧序列。</span><button class="link" id="jump" disabled>查看估计峰值</button></div>
+      </div>
+    </section>
+    <section class="panel processed" id="outputSection" aria-labelledby="outputTitle">
+      <div class="panelHead"><h2 id="outputTitle">同步分析</h2>
+        <div class="modes" role="group" aria-label="结果视图">
+          <button data-mode="regions" aria-pressed="true" disabled>区域权重</button>
+          <button data-mode="strain" aria-pressed="false" disabled>应变热图</button>
+          <button data-mode="alignment" aria-pressed="false" disabled>双帧叠加</button>
+        </div>
+        <button class="icon expand" data-zoom="output" title="放大分析结果" aria-label="放大分析结果" disabled><i data-i="expand"></i></button>
+      </div>
+      <div class="screen" id="resultPane">
+        <canvas id="output" aria-label="当前帧的运动与识别结果" hidden></canvas>
+        <div class="empty" id="waiting"><i data-i="scan"></i><strong>等待分析</strong><span>选择起止范围后，点击开始分析或播放</span></div>
+        <span id="resultBadge" class="overlay" hidden></span>
+      </div>
+      <div class="results">
+        <div class="headline"><span id="predictionKind">当前帧</span><strong id="prediction">尚未分析</strong><span id="confidence"></span>
+          <button id="export" disabled><i data-i="download"></i>导出结果</button>
+        </div>
+        <div class="probabilities" id="probs"></div>
+        <div class="hint"><span id="legend">分析后可切换三种视图。</span><button id="timeBtn" class="link" disabled><i data-i="clock"></i><span>耗时</span></button></div>
+      </div>
+    </section>
+  </div>
+  <div class="insights">
+  <section class="panel trend" id="trend" aria-label="片段分析" hidden>
+    <div class="traceTitle"><h2>局部运动强度</h2><span class="muted" id="spanText"></span></div>
+    <div class="tracePlot"><canvas id="trace" aria-label="局部运动强度随时间变化，点击查看对应帧"></canvas>
+      <div id="traceHint" hidden></div>
+    </div>
+    <div id="decision" aria-live="polite"><span>片段结论</span><strong id="clipVerdict">分析中</strong><button id="peakLink" class="link" hidden></button></div>
+  </section>
+  <section class="panel weights" id="weights" aria-labelledby="weightTitle">
+    <div class="weightsTitle"><h2 id="weightTitle">当前帧区域权重</h2><span class="muted">左右以受试者视角为准</span></div>
+    <div id="parts"></div>
+  </section>
+  </div>
+  <footer><span id="detail"></span><button id="help" class="link"><i data-i="help"></i>操作说明</button></footer>
+</main>
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <h2 id="importTitle">导入片段</h2>
+  <div class="choices">
+    <button id="videoBtn"><i data-i="film"></i><span>视频文件<small>AVI、MP4、MOV、MKV 等，最大 256 MB</small></span></button>
+    <button id="folderBtn"><i data-i="folder"></i><span>帧目录<small>选择单个片段所在的图片文件夹</small></span></button>
+    <button id="imagesBtn"><i data-i="tiles"></i><span>多张图片<small>按文件名末尾的数字排序，至少选择两张</small></span></button>
+  </div>
+  <p>文件由本机处理，移除片段或闲置 30 分钟后清理上传副本。</p>
+</dialog>
+<input type="file" id="videoFile" accept="video/*,.avi,.mp4,.mkv,.mov,.wmv,.m4v" hidden>
+<input type="file" id="folderFile" webkitdirectory multiple hidden>
+<input type="file" id="imageFiles" accept="image/*" multiple hidden>
+<dialog id="samplesDialog" aria-labelledby="sampleTitle"><h2 id="sampleTitle">数据集样例</h2><div class="choices" id="samples"></div></dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">分析设置</h2>
+  <form id="settingsForm">
+    <label>识别模型<select id="model"><option value="E3">E3 · 区域融合</option><option value="E0">E0 · 全脸基线</option></select></label>
+    <label>训练种子<select id="seed"></select></label>
+    <label id="firstLabel">视频首帧号<input type="number" id="first" required min="0" max="9999999" value="1" inputmode="numeric"></label>
+    <p id="firstHint">裁剪片段可设置原始视频中的首帧编号。</p>
+    <button class="primary" type="submit">应用设置</button>
+  </form>
+</dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <h2 id="exportTitle">导出结果</h2>
+  <div class="choices"><button id="saveImage"><i data-i="image"></i><span>保存当前视图<small id="dimensions">PNG · 当前分析帧，原始分辨率</small></span></button>
+    <button id="saveData"><i data-i="data"></i><span>保存分析数据<small>JSON · 起止范围、估计峰值、片段结论与逐帧记录</small></span></button></div>
+</dialog>
+<dialog id="timesDialog" aria-labelledby="timesTitle"><h2 id="timesTitle">区间处理耗时</h2><dl id="times"></dl><p>所选区间的各阶段累计耗时，不含模型加载、图像编码、传输和界面绘制。</p></dialog>
+<dialog id="zoom" aria-label="放大查看"><img id="zoomImage" alt="放大视图"></dialog>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">操作说明</h2>
+  <h3>划定起止范围</h3><p>导入一段面部动作视频或编号图片。样例会填入标注的起止范围；自选片段默认使用首尾帧。拖动时间轴，点击“起始帧”或“结束帧”标记，也可输入帧号。</p>
+  <h3>同步分析</h3><p>点击“开始分析”或播放。以起始帧为参照，右侧逐帧显示处理结果和当前预测。初次分析按本机处理进度显示，完成后可调速回放。空格播放或暂停，方向键逐帧查看。</p>
+  <h3>查看片段结论</h3><p>比较四个区域的局部应变，平滑运动强度曲线后取最强时刻作为估计峰值。片段结论采用起始帧与该帧的分类结果。点击曲线可检查其他时刻，区域权重表示各局部分数参与融合的比例。</p>
+</dialog>
+<div id="drag" hidden>松开以导入片段</div>
+</body>
+</html>

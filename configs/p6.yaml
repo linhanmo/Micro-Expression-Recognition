@@ -1,0 +1,18 @@
+# P6 protocol: same full-CASME-II seed, separate CPU processes, raw input only.
+benchmark:
+  seed: 42
+  torch_threads: 1
+  opencv_threads: 1
+  logical_cpu: 2
+  warmup_clips: 8
+  rounds: 6
+  order_seed: 42
+  network_calls_per_clip: 5
+  dataset: partb
+  precision: float32
+  batch: 1
+examples:
+  - {id: 'casme2/sub01/EP02_01f', title: '口部动作'}
+  - {id: 'casme2/sub19/EP02_01', title: '单侧眉眼动作'}
+  - {id: 'casme2/sub19/EP11_04f', title: '眉眼与口部动作'}
+  - {id: 'partb/s16/disgust1_3', title: '跨库片段'}
