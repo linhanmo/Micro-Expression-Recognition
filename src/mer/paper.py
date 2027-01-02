@@ -1,5 +1,3 @@
-"""Build P6 analysis from archived measurements and verified P4/P5 summaries."""
-
 from __future__ import annotations
 
 import os
@@ -170,7 +168,6 @@ def figures(p, n, stages, performance):
             "axes.labelcolor": muted,
         }
     ):
-        # Empirical distribution from raw calls; axes deliberately have separate ranges.
         fig = Figure(figsize=(11.8, 4.6))
         axes = fig.subplots(1, 2)
         fig.subplots_adjust(left=0.07, right=0.969, top=0.81, bottom=0.18, wspace=0.24)

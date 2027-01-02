@@ -1,5 +1,3 @@
-"""Checks on input numbering, real E0/E3 cost terms and per-clip summaries."""
-
 import cv2
 import numpy as np
 import pandas as pd

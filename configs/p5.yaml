@@ -1,5 +1,3 @@
-# P5, fixed before any target predictions or perturbation outcomes.
-# Coordinates on the original aligned 60x60 grid, no facial side selected by test AU.
 translation_px: 1
 brow:
   centre: [29.5, 14.0]
@@ -9,5 +7,4 @@ occlusion:
   side: 9
   face_centre: [29.5, 29.5]
   face_radii: [28.0, 30.0]
-# Choose the most typical margin within each correctness group of the first seed.
 case_seed: 42

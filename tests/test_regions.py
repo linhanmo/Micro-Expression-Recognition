@@ -1,5 +1,3 @@
-"""Mechanism and protocol invariants for the shared RCN-A region branch."""
-
 import torch
 from torch.nn import functional as F
 
@@ -28,8 +26,7 @@ def test_projection_and_pooled_support():
     assert masks.shape == (4, 14, 14) and torch.all(masks >= 0)
     torch.testing.assert_close(masks.sum((1, 2)), torch.ones(4))
     torch.testing.assert_close(masks.flip(-1), masks[[1, 0, 2, 3]])
-    assert (masks[0, :, grid <= 29.5] == 0).all()  # left brow appears at image right
-    # Both corners, lower lip and upper chin have nonzero support.
+    assert (masks[0, :, grid <= 29.5] == 0).all()
     for x, y in [(18, 47), (41, 47), (29, 51), (30, 55)]:
         assert masks[3, (grid - y).abs().argmin(), (grid - x).abs().argmin()] > 0
     net = build_model("E1")
@@ -91,7 +88,6 @@ def test_mixed_and_empty_au_batch_gradients():
     torch.testing.assert_close(t.grad[0], torch.tensor([-0.25, 0.25, 0.25, -0.25]) / 2)
     torch.testing.assert_close(t.grad[2], torch.tensor([0.25, 0.25, -0.75, 0.25]) / 2)
     assert t.grad[1].count_nonzero() == 0
-    # Unmapped samples remain in the classification denominator.
     logits = torch.randn(3, 3, requires_grad=True)
     labels = torch.tensor([1, 2, 0])
     out = Scores(logits, logits, scores=t)

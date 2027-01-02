@@ -1,10 +1,10 @@
-"""Run CASME II preparation and E0–E3 validation with the pinned local RCN-A."""
-
 import argparse
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Run CASME II preparation and E0–E3 validation with the pinned local RCN-A."
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("build", help="Verify RCN-A v3 against the pinned local clone")
     commands.add_parser("audit", help="Check image pairs and export both manifests")

@@ -1,9 +1,3 @@
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["python-docx==1.2.0"]
-# ///
-"""Optional independent export: uv run scripts/export_p6.py. No training dependencies."""
-
 import csv
 import hashlib
 import json

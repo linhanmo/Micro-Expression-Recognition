@@ -1,5 +1,3 @@
-"""Read the two released workbooks. Keep target labels out of inference manifests."""
-
 import json
 import re
 from collections import Counter, defaultdict
@@ -23,7 +21,6 @@ from .common import (
 
 
 def au_tally(raw):
-    """Return the normalized training target plus explicitly unmapped codes."""
     unmapped = []
     votes = [0.0, 0.0, 0.0, 0.0]
     for token in str(raw).upper().split("+"):

@@ -1,5 +1,3 @@
-"""CASME II LOSO: validate inputs, fit all candidates, select, then predict held-out clips."""
-
 import hashlib
 import platform
 import time
@@ -19,6 +17,7 @@ from .common import (
     digest,
     read_csv,
     read_json,
+    same_source_revision,
     save_csv,
     save_json,
     stable_id,
@@ -58,12 +57,18 @@ TABLE_FIELDS = [
 ]
 
 
+def same_training_sources(recorded, current):
+    def source_id(protocol):
+        return stable_id([protocol["code_sha256"], protocol["baseline"]])
+
+    return same_source_revision("loso", source_id(recorded), source_id(current))
+
+
 def protocol(device):
     if device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cuda" and not torch.cuda.is_available():
         raise ValueError("CUDA is unavailable; verify the active environment and GPU driver.")
-    # Normalize Git line endings. Reporting-only changes do not alter the fitting protocol.
     code = {}
     for name in (
         "baseline",
@@ -113,7 +118,6 @@ class Job:
 
 def jobs(folds):
     config = CONFIG["experiment"]
-    # Train all E0 folds before E1, E2 and E3. No test metrics enter this loop.
     for model in EXPERIMENTS:
         for seed in config["seeds"]:
             for subject in sorted(folds):
@@ -145,7 +149,6 @@ def preflight(device):
         raise ValueError("Invalid or repeated seeds / AU coefficients")
     if CONFIG["labels"] != ["positive", "negative", "surprise"]:
         raise ValueError("Expected class order: positive, negative, surprise")
-    # Cache immutable, unnormalised motion. Neither model fitting nor statistics see test indices.
     motion = {key: read_motion(file) for key, file in files.items()}
     proto = protocol(device)
     plan = list(jobs(folds))
@@ -156,13 +159,11 @@ def preflight(device):
     print(
         f"{len(plan)} fits -> {n_groups * len(EXPERIMENTS)} selections -> {len(rows) * len(seeds) * len(EXPERIMENTS)} out-of-fold predictions"
     )
-    print("Protocol:", proto["protocol_id"], flush=True)
     return proto, plan, index, motion
 
 
 @contextmanager
 def writer(path):
-    """OS releases this advisory lock even if the process is killed."""
     path.mkdir(parents=True, exist_ok=True)
     with (path / ".writer.lock").open("a+b") as stream:
         try:
@@ -181,7 +182,6 @@ def writer(path):
 
 
 def sealed(directory, key, names):
-    """A checkpoint alone is not a completion marker."""
     marker = directory / "complete.json"
     if not marker.exists():
         return False
@@ -290,7 +290,6 @@ def fit_all(root, proto, plan, index, motion, resume):
 
 
 def freeze_selection(root, results, index, motion):
-    """Complete and verify all inner choices before the first outer forward pass."""
     winners = []
     for seed in CONFIG["experiment"]["seeds"]:
         for subject in sorted(index[2]):
@@ -309,7 +308,6 @@ def freeze_selection(root, results, index, motion):
 
 
 def predict_held_out(candidate, rows, motion, device):
-    """No test label, AU or test normalization is passed to the model."""
     folder = ROOT / candidate["directory"]
     path = folder / "best.pt"
     if digest(path) != candidate["checkpoint_sha256"]:
@@ -385,7 +383,6 @@ def infer_all(root, proto, winners, index, motion):
                 },
             )
             print(f"Outer inference: {i}/{len(winners)} models", flush=True)
-    # E0 has no local scores; include the union, leaving its inapplicable fields empty.
     fields = list(dict.fromkeys(k for r in combined for k in r))
     save_csv(root / "predictions.csv", combined, fields)
     print(f"Saved {len(combined)} predictions, reusing {cached} sets.", flush=True)
@@ -395,8 +392,18 @@ def run_loso(device="auto", resume=False, dry_run=False):
     proto, plan, index, motion = preflight(device)
     root = RUN
     manifest = root / "protocol.json"
-    if manifest.exists() and read_json(manifest) != proto:
-        raise ValueError("Existing runs/loso protocol differs. Archive it before a new run.")
+    if manifest.exists():
+        saved = read_json(manifest)
+        fields = {"code_sha256", "baseline", "protocol_id"}
+        saved_id = stable_id({k: v for k, v in saved.items() if k != "protocol_id"})
+        if (
+            not same_training_sources(saved, proto)
+            or saved_id != saved["protocol_id"]
+            or {**proto, **{k: saved[k] for k in fields}} != saved
+        ):
+            raise ValueError("Existing runs/loso protocol differs. Archive it before a new run.")
+        proto = saved
+    print("Protocol:", proto["protocol_id"], flush=True)
     if dry_run:
         completed = sum(
             sealed(root / job.key, f"{proto['protocol_id']}:{job.key}", CANDIDATE_FILES)

@@ -1,5 +1,3 @@
-"""Bounded, per-browser clip storage and input adapters for the browser app."""
-
 from __future__ import annotations
 
 import hashlib
@@ -27,7 +25,6 @@ TTL = 30 * 60
 
 
 def frame_signatures():
-    """Identify a sequence by onset pixels only; scanning never requires an annotated apex."""
     return {
         row["sample_id"]: row["onset_sha256"]
         for filename in ("casme2.csv", "partb_inputs.csv")
@@ -48,7 +45,6 @@ class Library:
                 self.samples[event.sample_id] = (event, example["title"])
 
     def identify(self, source):
-        # Browsers usually omit the subject directory. Filenames alone are ambiguous.
         hits = []
         cache = {}
 
@@ -83,8 +79,6 @@ def check_image(path):
 def save_upload(files, folder, library):
     if not 1 <= len(files) <= MAX_FILES:
         raise ValueError(f"请选择一个视频或 2 至 {MAX_FILES} 张编号图片。")
-    # Never turn an incoming name into a server path. Only numeric frame IDs and
-    # an allowlisted suffix are used on disk. Keep the display name separately.
     names = [Path((f.filename or "").replace("\\", "/")).name for f in files]
     ext = Path(names[0]).suffix.lower()
     if len(files) == 1 and ext in VIDEO_EXT:
@@ -200,7 +194,6 @@ class OpenClip:
 
 
 class ClipStore:
-    """Keep readers open for playback, and release uploads on clear, expiry or exit."""
 
     def __init__(self, library, base=None, capacity=12):
         self.library = library

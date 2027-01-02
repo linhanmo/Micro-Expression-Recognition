@@ -5,7 +5,6 @@ from PIL import Image
 import matplotlib.pyplot as plt
 
 class MEGC2019(torch.utils.data.Dataset):
-    """MEGC2019 dataset class with 3 categories"""
 
     def __init__(self, imgList, transform=None):
         self.imgPath = []
@@ -21,8 +20,6 @@ class MEGC2019(torch.utils.data.Dataset):
 
     def __getitem__(self, idx):
         img = Image.open("".join(self.imgPath[idx]),'r').convert('RGB')
-        # plt.imshow(img)
-        # plt.show()
         if self.transform is not None:
             img = self.transform(img)
         return img, self.label[idx]
@@ -31,7 +28,6 @@ class MEGC2019(torch.utils.data.Dataset):
         return len(self.imgPath)
 
 class MEGC2019_SI(torch.utils.data.Dataset):
-    """MEGC2019_SI dataset class with 3 categories and other side information"""
 
     def __init__(self, imgList, transform=None):
         self.imgPath = []
@@ -47,8 +43,6 @@ class MEGC2019_SI(torch.utils.data.Dataset):
 
     def __getitem__(self, idx):
         img = Image.open("".join(self.imgPath[idx]),'r').convert('RGB')
-        # plt.imshow(img)
-        # plt.show()
         if self.transform is not None:
             img = self.transform(img)
         return {"data":img, "class_label":self.label[idx], 'db_label':self.dbtype[idx]}
@@ -57,7 +51,6 @@ class MEGC2019_SI(torch.utils.data.Dataset):
         return len(self.imgPath)
 
 class MEGC2019_FOLDER(torch.utils.data.Dataset):
-    """MEGC2019 dataset class with 3 categories, organized in folders"""
 
     def __init__(self, rootDir, transform=None):
         labels = os.listdir(rootDir)
@@ -79,8 +72,6 @@ class MEGC2019_FOLDER(torch.utils.data.Dataset):
 
     def __getitem__(self, idx):
         img = Image.open(self.imgPath[idx],'r').convert('RGB')
-        # plt.imshow(img)
-        # plt.show()
         if self.transform is not None:
             img = self.transform(img)
         return {"data":img, "class_label":self.label[idx]}

@@ -1,5 +1,3 @@
-"""Source-only selection and full CASME II refitting for frozen Part B inference."""
-
 import hashlib
 from pathlib import Path
 from statistics import mean, median
@@ -14,11 +12,12 @@ from .common import (
     digest,
     read_csv,
     read_json,
+    same_source_revision,
     save_csv,
     save_json,
     stable_id,
 )
-from .loso import RUN, protocol, seal, sealed, writer
+from .loso import RUN, protocol, same_training_sources, seal, sealed, writer
 from .motion import recipe
 from .regions import EXPERIMENTS, REGIONS, build_model, region_masks
 from .train import (
@@ -43,7 +42,6 @@ def device_name(device):
 
 
 def source_protocol():
-    """Verify P4 inputs and selection files, without opening target data or test scores."""
     saved = read_json(RUN / "protocol.json")
     key = saved["protocol_id"]
     if stable_id({k: v for k, v in saved.items() if k != "protocol_id"}) != key or not sealed(
@@ -51,21 +49,15 @@ def source_protocol():
     ):
         raise ValueError("Incomplete or changed P4 validation records")
     current = protocol("cpu")
-    for field in (
-        "config",
-        "code_sha256",
-        "manifest_sha256",
-        "split_sha256",
-        "motion_index_sha256",
-        "baseline",
-    ):
+    if not same_training_sources(saved, current):
+        raise ValueError("P4 source mismatch: training code or baseline")
+    for field in ("config", "manifest_sha256", "split_sha256", "motion_index_sha256"):
         if current[field] != saved[field]:
             raise ValueError("P4 source mismatch: " + field)
     return saved
 
 
 def refit_plan(candidates, subjects, seeds, lambdas):
-    """Choose lambda on the mean validation UF1, then epochs at that same lambda."""
     choices = []
     details = []
     accounted = 0
@@ -170,7 +162,6 @@ def refit(device="auto", resume=False, dry_run=False):
         "training_au": coverage,
         "selection": choices,
     }
-    refit_id = stable_id(ref)
     for t in choices:
         print(
             f"{t['experiment']} seed={t['seed']} lambda={t['lambda_au']:g} epochs={t['epochs']} mean validation UF1={t['mean_val_uf1']:.6f}",
@@ -181,12 +172,20 @@ def refit(device="auto", resume=False, dry_run=False):
     with writer(TRANSFER):
         protocol_file = TRANSFER / "protocol.json"
         if protocol_file.exists():
-            if not resume or read_json(protocol_file) != ref:
+            saved = read_json(protocol_file)
+            field = "refit_source_sha256"
+            if (
+                not resume
+                or not same_source_revision("transfer.py", saved[field], ref[field])
+                or {**ref, field: saved[field]} != saved
+            ):
                 raise ValueError(
                     "Existing transfer run; use --resume with the same source and settings"
                 )
+            ref = saved
         else:
             save_json(protocol_file, ref)
+        refit_id = stable_id(ref)
         save_csv(TRANSFER / "validation_grid.csv", grid)
         save_csv(TRANSFER / "selection.csv", choices)
         x, y, q, mean_, std = [t.to(device) for t in (x, y, q, mean_, std)]

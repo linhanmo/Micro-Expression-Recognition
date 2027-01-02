@@ -1,5 +1,3 @@
-"""Render the pre-specified representative CASME II cases and paired checks."""
-
 from pathlib import Path
 from statistics import median
 
@@ -68,7 +66,6 @@ def render_case(out, row, source, files):
         29,
     )
     draw.line((44, 154, 1548, 154), fill="#a1b6ca", width=2)
-    # Common symmetric scale for u and v; positive is red, negative is blue.
     scale = max(float(np.max(np.abs([u, v]))), 1e-8)
 
     def flow_color(d):

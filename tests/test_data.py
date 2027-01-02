@@ -1,5 +1,3 @@
-"""Protocol checks on the manifests produced by audit and split."""
-
 import json
 from collections import Counter
 

@@ -27,30 +27,23 @@ def arg_process():
 
 def train_model(model, dataloaders, criterion, optimizer, device='cpu', num_epochs=25):
     since = time.time()
-    # best_model_wts = copy.deepcopy(model.state_dict())
     best_acc = 0.0
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=10, gamma=0.5)
     for epoch in range(num_epochs):
         print('\tEpoch {}/{}'.format(epoch, num_epochs - 1))
         print('\t'+'-' * 10)
-        # Each epoch has a training
-        model.train()  # Set model to training mode
+        model.train()
         running_loss = 0.0
         running_corrects = 0
-        # Iterate over data
         for j, samples in enumerate(dataloaders):
             inputs, class_labels = samples["data"], samples["class_label"]
             inputs = torch.FloatTensor(inputs).to(device)
             class_labels = class_labels.to(device)
-            # zero the parameter gradients
             optimizer.zero_grad()
-            # forward to get model outputs and calculate loss
             output_class = model(inputs)
             loss = criterion(output_class, class_labels)
-            # backward
             loss.backward()
             optimizer.step()
-            # statistics
             _, predicted = torch.max(output_class.data,1)
             running_loss += loss.item() * inputs.size(0)
             running_corrects += torch.sum(predicted == class_labels)
@@ -75,21 +68,15 @@ def test_model(model, dataloaders, device):
     for j, samples in enumerate(dataloaders):
         inputs, class_labels = samples['data'], samples['class_label']
         inputs = torch.FloatTensor(inputs).to(device)
-        # update the index of ending point
         end_idx = start_idx + inputs.shape[0]
         output_class = model(inputs)
         _, predicted = torch.max(output_class.data, 1)
         predVec[start_idx:end_idx] = predicted
         labelVec[start_idx:end_idx] = class_labels
-        # update the starting point
         start_idx += inputs.shape[0]
     return predVec, labelVec
 
 def main():
-    """
-    Goal: process images by file lists, evaluating the datasize with different model size
-    Version: 5.0
-    """
     print('PyTorch Version: ', torch.__version__)
     print('Torchvision Version: ', torchvision.__version__)
     now = datetime.datetime.now()
@@ -100,7 +87,6 @@ def main():
 
     args = arg_process()
     runFileName = sys.argv[0].split('.')[0]
-    # need to modify according to the enviroment
     version = args.dataversion
     gpuid = args.gpuid
     model_name = args.modelname
@@ -113,16 +99,11 @@ def main():
     pool_size = args.poolsize
     classes = 3
 
-    # logPath = os.path.join('result', model_name+'_log.txt')
     logPath = os.path.join('result', runFileName + '_log_' + 'v{}'.format(args.dataversion) + '.txt')
-    # logPath = os.path.join('result', runFileName+'_log_'+'v{}'.format(version)+'.txt')
-    # resultPath = os.path.join('result', 'result_'+'v{}'.format(version)+'.pt')
     data_transforms = transforms.Compose([
             transforms.ToTensor()
         ])
-    # move to GPU
     device = torch.device(gpuid if torch.cuda.is_available() else 'cpu')
-    # obtian the subject information in LOSO
     verFolder = 'v_{}'.format(version)
     filePath = os.path.join('data', 'MEGC2019', verFolder, 'video442subName.txt')
     subjects = []
@@ -130,7 +111,6 @@ def main():
         for textline in f:
             texts = textline.strip('\n')
             subjects.append(texts)
-    # predicted and label vectors
     preds_db = {}
     preds_db['casme2'] = torch.tensor([])
     preds_db['smic'] = torch.tensor([])
@@ -141,7 +121,6 @@ def main():
     labels_db['smic'] = torch.tensor([])
     labels_db['samm'] = torch.tensor([])
     labels_db['all'] = torch.tensor([])
-    # open the log file and begin to record
     log_f = open(logPath,'a')
     log_f.write('{}\n'.format(now))
     log_f.write('-' * 80 + '\n')
@@ -151,12 +130,9 @@ def main():
     for subject in subjects:
         print('Subject Name: {}'.format(subject))
         print('---------------------------')
-        # random.seed(1)
-        # setup a dataloader for training
         imgDir = os.path.join('data', 'MEGC2019', verFolder, '{}_train.txt'.format(subject))
         image_db_train = MEGC2019(imgList=imgDir,transform=data_transforms)
         dataloader_train = torch.utils.data.DataLoader(image_db_train, batch_size=batch_size, shuffle=True, num_workers=1)
-        # Initialize the model
         print('\tCreating deep model....')
         if model_name == 'rcn_a':
             model_ft = MeNets.RCN_A(num_input=3, featuremaps=feature_map, num_classes=classes, num_layers=1, pool_size=pool_size, model_version=model_version)
@@ -172,7 +148,6 @@ def main():
             model_ft = MeNets.RCN_F(num_input=3, featuremaps=feature_map, num_classes=classes, num_layers=1, pool_size=pool_size)
         params_to_update = model_ft.parameters()
         optimizer_ft = optim.SGD(params_to_update, lr=lr, momentum=0.9)
-        # optimizer_ft = optim.Adam(params_to_update, lr=lr)
         if loss_function == 'crossentropy':
             criterion = nn.CrossEntropyLoss()
         elif loss_function == 'focal':
@@ -181,12 +156,9 @@ def main():
             criterion = LossFunctions.BalancedLoss(class_num=classes, device=device)
         elif loss_function == 'cosine':
             criterion = LossFunctions.CosineLoss()
-        model_ft = model_ft.to(device) # from cpu to gpu
-        # Train and evaluate
+        model_ft = model_ft.to(device)
         model_ft = train_model(model_ft, dataloader_train, criterion, optimizer_ft, device, num_epochs=num_epochs)
-        # torch.save(model_ft, os.path.join('data', 'model_s{}.pth').format(subject))
 
-        # Test model
         imgDir = os.path.join('data', 'MEGC2019', verFolder, '{}_test.txt'.format(subject))
         image_db_test = MEGC2019(imgList=imgDir,transform=data_transforms)
         dataloaders_test = torch.utils.data.DataLoader(image_db_test, batch_size=batch_size, shuffle=False,
@@ -198,7 +170,6 @@ def main():
         print('---------------------------\n')
         log_f.write('\tSubject {} has the accuracy:{:.4f}\n'.format(subject,acc))
 
-        # saving the subject results
         preds_db['all'] = torch.cat((preds_db['all'], preds), 0)
         labels_db['all'] = torch.cat((labels_db['all'], labels), 0)
         if subject.find('sub')!= -1:
@@ -214,32 +185,27 @@ def main():
     time_e = time.time()
     hours, rem = divmod(time_e-time_s,3600)
     miniutes, seconds = divmod(rem,60)
-    # evaluate all data
     eval_acc = metrics.accuracy()
     eval_f1 = metrics.f1score()
     acc_w, acc_uw = eval_acc.eval(preds_db['all'], labels_db['all'])
     f1_w, f1_uw = eval_f1.eval(preds_db['all'], labels_db['all'])
     print('\nThe dataset has the UAR and UF1:{:.4f} and {:.4f}'.format(acc_uw, f1_uw))
     log_f.write('\nOverall:\n\tthe UAR and UF1 of all data are {:.4f} and {:.4f}\n'.format(acc_uw, f1_uw))
-    # casme2
     if preds_db['casme2'].nelement() != 0:
         acc_w, acc_uw = eval_acc.eval(preds_db['casme2'], labels_db['casme2'])
         f1_w, f1_uw = eval_f1.eval(preds_db['casme2'], labels_db['casme2'])
         print('\nThe casme2 dataset has the UAR and UF1:{:.4f} and {:.4f}'.format(acc_uw, f1_uw))
         log_f.write('\tthe UAR and UF1 of casme2 are {:.4f} and {:.4f}\n'.format(acc_uw, f1_uw))
-    # smic
     if preds_db['smic'].nelement() != 0:
         acc_w, acc_uw = eval_acc.eval(preds_db['smic'], labels_db['smic'])
         f1_w, f1_uw = eval_f1.eval(preds_db['smic'], labels_db['smic'])
         print('\nThe smic dataset has the UAR and UF1:{:.4f} and {:.4f}'.format(acc_uw, f1_uw))
         log_f.write('\tthe UAR and UF1 of smic are {:.4f} and {:.4f}\n'.format(acc_uw, f1_uw))
-    # samm
     if preds_db['samm'].nelement() != 0:
         acc_w, acc_uw = eval_acc.eval(preds_db['samm'], labels_db['samm'])
         f1_w, f1_uw = eval_f1.eval(preds_db['samm'], labels_db['samm'])
         print('\nThe samm dataset has the UAR and UF1:{:.4f} and {:.4f}'.format(acc_uw, f1_uw))
         log_f.write('\tthe UAR and UF1 of samm are {:.4f} and {:.4f}\n'.format(acc_uw, f1_uw))
-    # writing parameters into log file
     print('\tNetname:{}, Dataversion:{}\n\tLearning rate:{}, Epochs:{}, Batchsize:{}.'.format(model_name,version,lr,num_epochs,batch_size))
     print('\tElapsed time: {:0>2}:{:0>2}:{:05.2f}'.format(int(hours),int(miniutes),seconds))
     log_f.write('\nOverall:\n\tthe weighted and unweighted accuracy of all data are {:.4f} and {:.4f}\n'.format(acc_w,acc_uw))
@@ -248,13 +214,6 @@ def main():
                                                                                                         lr,
                                                                                                         num_epochs,
                                                                                                         batch_size))
-    # # save subject's results
-    # torch.save({
-    #     'predicts':preds_db,
-    #     'labels':labels_db,
-    #     'weight_acc':acc_w,
-    #     'unweight_acc':acc_uw
-    # },resultPath)
     log_f.write('-' * 80 + '\n')
     log_f.write('-' * 80 + '\n')
     log_f.write('\n')

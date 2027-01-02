@@ -1,5 +1,3 @@
-"""P5: selection, label isolation, occlusion geometry and evidence attribution."""
-
 from itertools import product
 
 import numpy as np
@@ -27,7 +25,6 @@ def test_select_source_mean_then_conditional_median():
     for model in EXPERIMENTS:
         for ix, subject in enumerate(subjects):
             for lam in [0.1, 0.3, 1.0] if model == "E3" else [0.0]:
-                # 0.1 and 0.3 tie on the source mean; winners of individual folds vary.
                 values = {
                     0.0: [0.5, 0.4, 0.6],
                     0.1: [0.5, 0.5, 0.5],

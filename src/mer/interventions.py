@@ -1,5 +1,3 @@
-"""Label-independent geometry for the two P5 interventions (design §9.1 and §9.3)."""
-
 import cv2
 import numpy as np
 import torch
@@ -15,7 +13,6 @@ VARIANTS = ("identity", "shift_plus", "shift_minus", "brow_plus", "brow_minus")
 
 
 def perturbation_maps():
-    """Horizontal output-to-input remaps in pixels, with the same valid crop for all."""
     cfg = SETTINGS["brow"]
     cx, cy = cfg["centre"]
     rx, ry = cfg["radii"]
@@ -42,7 +39,6 @@ def sample_frame(frame, mapping):
 
 
 def movement_variants(onset, apex, maps, flow):
-    # The same fixed onset is compared to the five resampled apex frames.
     a = sample_frame(onset, maps[0])
     return torch.from_numpy(
         np.stack([motion_channels(flow.calc(a, sample_frame(apex, m), None)) for m in maps])
@@ -71,7 +67,6 @@ def centered_windows():
 
 
 def zeroed_inputs(x, windows):
-    # B x 4 x 3 x H x W. Mask all motion channels before fold normalization.
     return x[:, None].masked_fill(torch.as_tensor(windows, device=x.device)[None, :, None], 0)
 
 

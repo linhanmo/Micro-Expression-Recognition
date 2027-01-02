@@ -1,4 +1,3 @@
-# P6 protocol: same full-CASME-II seed, separate CPU processes, raw input only.
 benchmark:
   seed: 42
   torch_threads: 1

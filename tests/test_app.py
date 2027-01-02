@@ -1,5 +1,3 @@
-"""Offline Web input, local video matching and original-frame projection."""
-
 import cv2
 import numpy as np
 import pytest

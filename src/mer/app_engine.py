@@ -1,5 +1,3 @@
-"""Web inference and projection of the P6 model outputs onto the original frames."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -20,7 +18,6 @@ class Analysis:
 
 
 class Capture:
-    """Keep the exact two frames and transforms seen by the predictor for spatial overlays."""
 
     def __init__(self, detector):
         self.detector = detector
@@ -76,11 +73,9 @@ class Analyzer:
 
 
 def overlay_field(base, transform, field):
-    """Reproject the template strain to physical pixels on the actual apex frame."""
     matrix = cv2.invertAffineTransform(transform)
     shape = (base.shape[1], base.shape[0])
     s = np.maximum(field, 0)
-    # Clip the display at the upper quantile, without changing network inputs.
     scale = max(float(np.percentile(s, 99.5)), 1e-7)
     strength = np.clip(s / scale, 0, 1)
     mapped = cv2.warpAffine(strength, matrix, shape, flags=cv2.INTER_LINEAR)

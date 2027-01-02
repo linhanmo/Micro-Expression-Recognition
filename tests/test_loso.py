@@ -1,5 +1,3 @@
-"""Exercise the real training code only on generated data in pytest's temporary root."""
-
 import numpy as np
 import pytest
 import torch
@@ -13,7 +11,6 @@ from src.mer.regions import EXPERIMENTS
 
 @pytest.fixture
 def simulation(tmp_path, monkeypatch):
-    """Three synthetic subjects, two seeds. No access to real test frames or outputs."""
     cache = tmp_path / "motion"
     manifests = tmp_path / "manifests"
     splits = tmp_path / "splits.json"
@@ -81,7 +78,6 @@ def test_complete_pipeline_and_resume(simulation, tmp_path, monkeypatch):
     assert not run.exists()
     with pytest.raises(ValueError, match="incomplete"):
         evaluate.evaluate_loso(run, out)
-    # Interruption exactly between model selection and test inference.
     real = loso.predict_held_out
 
     def interrupt(*args):
@@ -116,7 +112,6 @@ def test_complete_pipeline_and_resume(simulation, tmp_path, monkeypatch):
     assert len(read_csv(out / "loso_predictions.csv")) == 72
     assert (out / "loso_confusion.png").read_bytes().startswith(b"\x89PNG")
     assert read_json(out / "loso_receipt.json")["predictions"] == 72
-    # A missing inner file must be restored from its snapshot, not reused silently.
     path = run / "E0/seed51/sim01/validation.csv"
     before = path.read_bytes()
     path.unlink()
@@ -132,7 +127,6 @@ def test_complete_pipeline_and_resume(simulation, tmp_path, monkeypatch):
     assert fitted == ["E0"] and path.read_bytes() == before
     monkeypatch.setattr(loso, "predict_held_out", forbidden)
     loso.run_loso("cpu", resume=True)
-    # Broken aggregate or changed protocol cannot be silently scored / mixed.
     (run / "predictions.csv").write_text("broken", encoding="utf8")
     with pytest.raises(ValueError, match="changed LOSO"):
         evaluate.evaluate_loso(run, out)
@@ -172,7 +166,6 @@ def test_exact_resume_from_middle_of_candidate(simulation, tmp_path, monkeypatch
     clean = tmp_path / "reference"
     restored = tmp_path / "restored"
     train.fit_candidate(*args, clean, save_every=2)
-    # After two saved epochs and a partially executed third, the restart must replay the third.
     original = train.epoch_step
     calls = []
 
@@ -200,7 +193,6 @@ def test_exact_resume_from_middle_of_candidate(simulation, tmp_path, monkeypatch
 
 
 def test_pooled_scores_single_class_folds_and_paired_sample_sd():
-    # Every test fold has just one class. The metric must pool the clips first.
     labels = ["positive", "negative", "surprise"]
     source = [
         {"sample_id": f"id{i}", "subject_id": f"s{y}", "label": y}

@@ -1,5 +1,3 @@
-"""Target-domain images -> sealed, label-free predictions -> separate evaluation."""
-
 import os
 from itertools import product
 

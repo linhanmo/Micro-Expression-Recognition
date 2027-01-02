@@ -1,5 +1,3 @@
-"""Contracts for onset-to-offset streaming, without annotated apex or emotion labels."""
-
 import io
 import json
 from types import SimpleNamespace

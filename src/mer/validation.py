@@ -1,5 +1,3 @@
-"""Validate saved scores independently of the training loop."""
-
 import numpy as np
 from sklearn.metrics import f1_score, recall_score
 
@@ -8,7 +6,6 @@ from .regions import REGIONS, region_masks
 
 
 def verify_predictions(rows, exp, labels):
-    """Reconstruct the class probabilities and fusion from saved branch scores."""
 
     def values(keys):
         data = np.asarray([[r[key] for key in keys] for r in rows], dtype=float)

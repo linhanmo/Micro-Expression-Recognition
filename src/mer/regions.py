@@ -1,5 +1,3 @@
-"""Four-region fusion on the shared RCN-A v3 feature grid (design §7.2–7.3)."""
-
 from typing import NamedTuple
 
 import torch
@@ -9,12 +7,11 @@ from torch.nn import functional as F
 from .baseline import build_e0
 from .common import CONFIG
 
-REGIONS = ("left_eye", "right_eye", "nose", "mouth")  # Subject's perspective.
+REGIONS = ("left_eye", "right_eye", "nose", "mouth")
 EXPERIMENTS = ("E0", "E1", "E2", "E3")
 
 
 def geometry():
-    """Return input-pixel centres and ellipse radii; do not fit to the data."""
     ellipses = []
     for name in REGIONS:
         spec = CONFIG["regions"][name]
@@ -26,8 +23,6 @@ def geometry():
 
 
 def grid_centers():
-    # Pixel centres 0..59. Valid conv5 adds 2, pool2 adds .5, then pool2 adds 1.
-    # Recurrent convolutions have stride 1 and symmetric padding, hence no shift.
     if CONFIG["motion"]["size"] != 60:
         raise ValueError("These masks require the RCN-A v3 60x60 coordinate system")
     return 3.5 + 4 * torch.arange(14, dtype=torch.float32)
@@ -51,13 +46,12 @@ def region_masks():
 class Scores(NamedTuple):
     logits: torch.Tensor
     global_logits: torch.Tensor
-    local_logits: torch.Tensor | None = None  # B x 4 x 3
-    weights: torch.Tensor | None = None  # B x 4
-    scores: torch.Tensor | None = None  # unnormalised region scores, E2/E3 only
+    local_logits: torch.Tensor | None = None
+    weights: torch.Tensor | None = None
+    scores: torch.Tensor | None = None
 
 
 class RegionFusion(nn.Module):
-    """One backbone pass. E2 and E3 are identical at inference time."""
 
     def __init__(self, backbone, adaptive):
         super().__init__()
@@ -68,11 +62,9 @@ class RegionFusion(nn.Module):
         for head in self.heads:
             nn.init.normal_(head.weight, std=0.01)
             nn.init.zeros_(head.bias)
-        # A zero vector starts E2/E3 at E1's 1/4 weighting without tying the heads.
         self.scorer = nn.Parameter(torch.zeros(channels)) if adaptive else None
 
     def pool(self, features):
-        # [B,16,196] @ [196,4] -> [B,4,16].
         return (features.flatten(2) @ self.masks.flatten(1).T).transpose(1, 2)
 
     def forward(self, x, *, details=False):
@@ -99,7 +91,6 @@ def build_model(experiment):
     backbone = build_e0()
     if experiment == "E0":
         return backbone
-    # Leave the CPU dropout stream at exactly the E0 position after extra initialisation.
     with torch.random.fork_rng(devices=[]):
         return RegionFusion(backbone, adaptive=experiment in ("E2", "E3"))
 
@@ -112,7 +103,6 @@ def forward_scores(model, x):
 
 
 def au_loss(scores, targets):
-    """All-zero rows represent no mapped AU. An empty batch contributes zero gradient."""
     valid = targets.sum(1) > 0
     terms = -(targets * F.log_softmax(scores, dim=1)).sum(1)
     return terms.sum() / valid.sum().clamp_min(1)

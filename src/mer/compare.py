@@ -1,5 +1,3 @@
-"""Compare the saved evaluations without touching any training or prediction file."""
-
 import os
 from pathlib import Path
 

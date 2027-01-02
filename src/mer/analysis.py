@@ -1,5 +1,3 @@
-"""Frozen out-of-fold mechanism checks. This module never trains a model."""
-
 import json
 
 import cv2
@@ -140,7 +138,6 @@ def load_variants(files):
 
 
 def intervention_outputs(proto, rows, files, folds, models, records, device):
-    """Predict every window for each clip before looking up which regions the AU labels mark."""
     original, variants = load_variants(files)
     windows, _ = centered_windows()
     saved = {(r["experiment"], int(r["seed"]), r["sample_id"]): r for r in records}
@@ -283,7 +280,6 @@ def region_details(rows, records, interventions):
 
 
 def pair_values(data, metric, treatment, base, fields):
-    """One row per sample/seed with paired values, before any aggregation."""
     attrs = ["sample_id", "fold", "seed", "target", *fields]
     frame = pd.DataFrame(data)
     sides = frame.pivot(index=attrs, columns="experiment", values=metric)

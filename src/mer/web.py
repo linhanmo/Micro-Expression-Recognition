@@ -1,5 +1,3 @@
-"""Web presentation of P6. All numbers and pixels come from the same model run."""
-
 from __future__ import annotations
 
 import base64
@@ -70,8 +68,6 @@ def views(a, b, first, last, field, weights, *, preview=False):
     )
     u, v = (cv2.cvtColor(x, cv2.COLOR_RGB2GRAY) for x in (aligned, b))
     strain, _ = overlay_field(b, last, field)
-    # Return the inverse-projected outlines for crisp native-size canvas labels,
-    # including where the face is tilted. The browser only renders the annotations.
     paths = []
     if weights:
         theta = np.linspace(0, 2 * np.pi, 48 if preview else 96, endpoint=False)
@@ -87,7 +83,6 @@ def views(a, b, first, last, field, weights, *, preview=False):
 
 
 class Inference:
-    """Serialize access to the reusable detector, flow solver and model cache."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -313,7 +308,6 @@ def create_app(*, library=None, base=None):
 
     @app.post("/api/clips/<key>/view")
     def full_view(key):
-        # Render the currently displayed frame at native resolution for PNG export.
         data = payload()
         with store.get(session["owner"], key) as item:
             return jsonify(engine.full_view(item, data))

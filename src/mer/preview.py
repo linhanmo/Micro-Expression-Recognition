@@ -1,5 +1,3 @@
-"""Render geometric support separately from learned per-clip region weights."""
-
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +9,6 @@ from .regions import REGIONS, geometry, grid_centers, region_masks
 
 
 def save_region_preview(train_ids, folder):
-    """Draw fixed masks only on training frames from the specified split."""
     masks = region_masks().numpy()
     grid = grid_centers().tolist()
     ellipses = geometry()

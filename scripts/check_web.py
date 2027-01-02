@@ -1,5 +1,3 @@
-"""Scan full sequences; compare the annotated frame only after the Web decision is sealed."""
-
 import argparse
 import csv
 import http.cookiejar
@@ -173,7 +171,9 @@ def check(port, output):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Scan full sequences; compare the annotated frame only after the Web decision is sealed."
+    )
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--output", type=Path, default=ROOT / "reports/web/verification.csv")
     args = parser.parse_args()

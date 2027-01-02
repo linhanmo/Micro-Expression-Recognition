@@ -1,5 +1,3 @@
-"""Score complete saved LOSO predictions. No model, AU labels or optimizer required."""
-
 import os
 from collections import defaultdict
 from itertools import product
@@ -30,7 +28,6 @@ PAIRS = (("E3", "E0"), ("E3", "E2"), ("E1", "E0"), ("E2", "E1"))
 
 
 def selections(candidates, selected, subjects, seeds, lambdas):
-    """Independently reconstruct each choice using only the validation table."""
     groups = defaultdict(list)
     keep = {}
     required = set(product(EXPERIMENTS, seeds, subjects))
@@ -64,7 +61,6 @@ def selections(candidates, selected, subjects, seeds, lambdas):
 
 
 def score(rows, source, selected, seeds, labels):
-    """Pool clips across subjects within each seed, never average the individual folds."""
     targets = {r["sample_id"]: (r["subject_id"], int(r["label"])) for r in source}
     if len(source) != len(targets) or {y for _, y in targets.values()} != set(range(len(labels))):
         raise ValueError("Source must contain unique IDs and all three classes")
@@ -105,7 +101,6 @@ def score(rows, source, selected, seeds, labels):
 
 
 def score_batch(ordered, truth, experiment, seed, labels):
-    """Shared metrics for one seed/model, after checking the dataset-specific keys."""
     classes = list(range(len(labels)))
     matrices = []
     pred, _ = verify_predictions(ordered, experiment, labels)
@@ -117,7 +112,6 @@ def score_batch(ordered, truth, experiment, seed, labels):
     _, recall, f1, support = precision_recall_fscore_support(
         truth, pred, labels=classes, zero_division=0
     )
-    # Check the metrics against the count-based definitions.
     np.testing.assert_allclose(recall, np.diag(cm) / cm.sum(axis=1))
     np.testing.assert_allclose(f1, 2 * np.diag(cm) / (cm.sum(axis=1) + cm.sum(axis=0)))
     m = {

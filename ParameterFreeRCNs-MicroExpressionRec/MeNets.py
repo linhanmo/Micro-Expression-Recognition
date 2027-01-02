@@ -5,7 +5,6 @@ from torch.nn import functional as F
 __all__ = ['RCN_A', 'RCN_S', 'RCN_W', 'RCN_P', 'RCN_C', 'RCN_F']
 
 class ConvBlock(nn.Module):
-    """convolutional layer blocks for sequtial convolution operations"""
     def __init__(self, in_features, out_features, num_conv, pool=False):
         super(ConvBlock, self).__init__()
         features = [in_features] + [out_features for i in range(num_conv)]
@@ -21,7 +20,6 @@ class ConvBlock(nn.Module):
         return self.op(x)
 
 class RclBlock(nn.Module):
-    """recurrent convolutional blocks"""
     def __init__(self, inplanes, planes):
         super(RclBlock, self).__init__()
         self.ffconv = nn.Sequential(
@@ -47,7 +45,6 @@ class RclBlock(nn.Module):
         return out
 
 class DenseBlock(nn.Module):
-    """densely connected convolutional blocks"""
     def __init__(self, inplanes, planes):
         super(DenseBlock, self).__init__()
         self.conv1 = nn.Sequential(
@@ -73,14 +70,12 @@ class DenseBlock(nn.Module):
     def forward(self, x):
         y = self.conv1(x)
         z = self.conv2(x + y)
-        # out = self.conv2(x + y + z)
         e = self.conv2(x + y + z)
         out = self.conv2(x + y + z + e)
         out = self.downsample (out)
         return out
 
 class EmbeddingBlock(nn.Module):
-    """densely connected convolutional blocks for embedding"""
     def __init__(self, inplanes, planes):
         super(EmbeddingBlock, self).__init__()
         self.conv1 = nn.Sequential(
@@ -110,7 +105,6 @@ class EmbeddingBlock(nn.Module):
         return out
 
 class EmbeddingBlock_M(nn.Module):
-    """densely connected convolutional blocks for embedding with multiple attentions"""
     def __init__(self, inplanes, planes):
         super(EmbeddingBlock_M, self).__init__()
         self.conv1 = nn.Sequential(
@@ -142,7 +136,6 @@ class EmbeddingBlock_M(nn.Module):
         return out
 
 class SpatialAttentionBlock_A(nn.Module):
-    """linear attention block for any layers"""
     def __init__(self, in_features, normalize_attn=True):
         super(SpatialAttentionBlock_A, self).__init__()
         self.normalize_attn = normalize_attn
@@ -150,7 +143,7 @@ class SpatialAttentionBlock_A(nn.Module):
 
     def forward(self, l):
         N, C, W, H = l.size()
-        c = self.op(l) # batch_sizex1xWxH
+        c = self.op(l)
         if self.normalize_attn:
             a = F.softmax(c.view(N,1,-1), dim=2).view(N,1,W,H)
         else:
@@ -159,7 +152,6 @@ class SpatialAttentionBlock_A(nn.Module):
         return g
 
 class SpatialAttentionBlock_P(nn.Module):
-    """linear attention block for any layers"""
     def __init__(self, normalize_attn=True):
         super(SpatialAttentionBlock_P, self).__init__()
         self.normalize_attn = normalize_attn
@@ -178,7 +170,6 @@ class SpatialAttentionBlock_P(nn.Module):
         return output
 
 class SpatialAttentionBlock_F(nn.Module):
-    """linear attention block for first layer"""
     def __init__(self, normalize_attn=True):
         super(SpatialAttentionBlock_F, self).__init__()
         self.normalize_attn = normalize_attn
@@ -204,8 +195,6 @@ def MakeLayer(block, planes, blocks):
     return nn.Sequential(*layers)
 
 class RCN_A(nn.Module):
-    """menet networks with adding attention unit
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers=1, pool_size=5, model_version=3):
         super(RCN_A, self).__init__()
         self.version = model_version
@@ -255,8 +244,6 @@ class RCN_A(nn.Module):
         return x
 
 class RCN_S(nn.Module):
-    """menet networks with dense shortcut connection
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers=1, pool_size=5):
         super(RCN_S, self).__init__()
         self.conv1 = nn.Sequential(
@@ -288,8 +275,6 @@ class RCN_S(nn.Module):
         return x
 
 class RCN_W(nn.Module):
-    """menet networks with wide expansion
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers=1, pool_size=5):
         super(RCN_W, self).__init__()
         num_channels = int(featuremaps/2)
@@ -297,23 +282,18 @@ class RCN_W(nn.Module):
             nn.Conv2d(num_input, num_channels, kernel_size=3, stride=3, padding=1),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(num_channels),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream2 = nn.Sequential(
-            # nn.Conv2d(num_input, num_channels, kernel_size=5, stride=3, padding=2),
-            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=2, dilation=2),  # 5,2/ 1,0
+            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=2, dilation=2),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(int(num_channels/2)),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream3 = nn.Sequential(
-            # nn.Conv2d(num_input, num_channels, kernel_size=5, stride=3, padding=2),
-            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=3, dilation=3),  # 5,2/ 1,0
+            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=3, dilation=3),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(int(num_channels/2)),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.rcls = MakeLayer(RclBlock, featuremaps, num_layers)
@@ -341,21 +321,19 @@ class RCN_W(nn.Module):
         return x
 
 class RCN_P(nn.Module):
-    """menet networks with hybrid modules by NAS
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers=1, pool_size=5):
         super(RCN_H, self).__init__()
         self.classes = num_classes
         num_channels = int(featuremaps/2)
         self.stream1 = nn.Sequential(
-            nn.Conv2d(num_input, num_channels, kernel_size=3, stride=1, padding=1), # 1->3
+            nn.Conv2d(num_input, num_channels, kernel_size=3, stride=1, padding=1),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(num_channels),
             nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream2 = nn.Sequential(
-            nn.Conv2d(num_input, num_channels, kernel_size=3, stride=1, padding=3, dilation=3), # 5,2/ 1,0
+            nn.Conv2d(num_input, num_channels, kernel_size=3, stride=1, padding=3, dilation=3),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(num_channels),
             nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
@@ -390,51 +368,31 @@ class RCN_P(nn.Module):
         return x
 
 class RCN_C(nn.Module):
-    """menet networks with cascaded modules
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers=1, pool_size=5):
         super(RCN_C, self).__init__()
         self.classes = num_classes
         self.poolsize = pool_size
         num_channels = int(featuremaps/2)
-        # self.stream1 = nn.Sequential(
-        #     nn.Conv2d(num_input, num_channels, kernel_size=3, stride=1, padding=1), # 1->3
-        #     nn.ReLU(inplace=True),
-        #     nn.BatchNorm2d(num_channels),
-        #     nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
-        #     nn.Dropout(),
-        # )
-        # self.stream2 = nn.Sequential(
-        #     nn.Conv2d(num_input, num_channels, kernel_size=5, stride=1, padding=2), # 5,2/ 1,0
-        #     nn.ReLU(inplace=True),
-        #     nn.BatchNorm2d(num_channels),
-        #     nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
-        #     nn.Dropout(),
-        # )
         self.stream1 = nn.Sequential(
             nn.Conv2d(num_input, num_channels, kernel_size=3, stride=3, padding=1),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(num_channels),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream2 = nn.Sequential(
-            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=2, dilation=2),  # 5,2/ 1,0
+            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=2, dilation=2),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(int(num_channels/2)),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream3 = nn.Sequential(
-            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=3, dilation=3),  # 5,2/ 1,0
+            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=3, dilation=3),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(int(num_channels/2)),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.dbl = MakeLayer(DenseBlock, featuremaps, num_layers)
         self.ebl = EmbeddingBlock(featuremaps, featuremaps)
-        # self.attenmap = SpatialAttentionBlock_P(normalize_attn=True)
         self.attenmap = SpatialAttentionBlock_F(normalize_attn=True)
         self.downsampling = nn.AdaptiveAvgPool2d((pool_size, pool_size))
         self.avgpool = nn.AdaptiveAvgPool2d((pool_size, pool_size))
@@ -455,57 +413,35 @@ class RCN_C(nn.Module):
         x2 = self.stream2(x)
         x3 = self.stream3(x)
         x = torch.cat((x1, x2, x3), 1)
-        # x = torch.cat((x1,x2),1)
-        # y = self.attenmap(self.downsampling(x), self.classifier.weight, self.classes)
         x = torch.mul(F.interpolate(y,(x.shape[2],x.shape[3])), x)
         x = self.dbl(x)
-        # x = self.ebl(x, self.classifier.weight, self.poolsize, self.classes)
         x = self.avgpool(x)
         x = torch.flatten(x, 1)
         x = self.classifier(x)
         return x
 
 class RCN_F(nn.Module):
-    """menet networks with embedded modules as final fusion way
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers=1, pool_size=5):
         super(RCN_E, self).__init__()
         self.classes = num_classes
         self.poolsize = pool_size
         num_channels = int(featuremaps/2)
-        # self.stream1 = nn.Sequential(
-        #     nn.Conv2d(num_input, num_channels, kernel_size=3, stride=1, padding=1), # 1->3
-        #     nn.ReLU(inplace=True),
-        #     nn.BatchNorm2d(num_channels),
-        #     nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
-        #     nn.Dropout(),
-        # )
-        # self.stream2 = nn.Sequential(
-        #     nn.Conv2d(num_input, num_channels, kernel_size=5, stride=1, padding=2), # 5,2/ 1,0
-        #     nn.ReLU(inplace=True),
-        #     nn.BatchNorm2d(num_channels),
-        #     nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
-        #     nn.Dropout(),
-        # )
         self.stream1 = nn.Sequential(
             nn.Conv2d(num_input, num_channels, kernel_size=3, stride=3, padding=1),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(num_channels),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream2 = nn.Sequential(
-            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=2, dilation=2),  # 5,2/ 1,0
+            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=2, dilation=2),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(int(num_channels/2)),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.stream3 = nn.Sequential(
-            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=3, dilation=3),  # 5,2/ 1,0
+            nn.Conv2d(num_input, int(num_channels/2), kernel_size=3, stride=3, padding=3, dilation=3),
             nn.ReLU(inplace=True),
             nn.BatchNorm2d(int(num_channels/2)),
-            # nn.MaxPool2d(kernel_size=3, stride=3, padding=1),
             nn.Dropout(),
         )
         self.ebl = EmbeddingBlock(featuremaps, featuremaps)
@@ -524,7 +460,6 @@ class RCN_F(nn.Module):
     def forward(self, x):
         x1 = self.stream1(x)
         x2 = self.stream2(x)
-        # x = torch.cat((x1, x2), 1)
         x3 = self.stream2(x)
         x = torch.cat((x1,x2,x3),1)
         x = self.ebl(x, self.classifier.weight, self.poolsize, self.classes)

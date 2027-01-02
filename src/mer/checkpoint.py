@@ -1,5 +1,3 @@
-"""Epoch-boundary snapshots. Both the best and the latest states travel together."""
-
 import copy
 import pickle
 import zipfile
@@ -62,7 +60,6 @@ def restore(state, net, optimizer, order, augment):
 
 
 def best_state(model, scores, epoch, uf1, uar):
-    # Copy before the next optimizer step mutates the model buffers.
     return {
         "model": copy.deepcopy(model.state_dict()),
         "reference": scores.clone(),

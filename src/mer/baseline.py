@@ -1,5 +1,3 @@
-"""Load E0 from the pinned author source; keep its parameter names and topology."""
-
 import hashlib
 import importlib.util
 from functools import lru_cache
@@ -7,7 +5,7 @@ from functools import lru_cache
 import torch
 from torch import nn
 
-from .common import CONFIG, REPORTS, ROOT, save_json
+from .common import CONFIG, REPORTS, ROOT, same_source_revision, save_json
 
 BASE = CONFIG["baseline"]
 REPO = ROOT / BASE["repo"]
@@ -18,7 +16,7 @@ def provenance():
     if not SOURCE.is_file():
         raise FileNotFoundError(f"RCN-A source file not found: {SOURCE}")
     sha = hashlib.sha256(SOURCE.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    if sha != BASE["menets_sha256_lf"]:
+    if not same_source_revision("MeNets.py", BASE["menets_sha256_lf"], sha):
         raise RuntimeError(
             "MeNets.py SHA-256 mismatch; check configs/project.yaml."
         )
@@ -40,7 +38,6 @@ def upstream():
 
 
 class SafeAttention(nn.Module):
-    """RCN-A v3 CAM normalization; a constant map receives zero, not 0/0."""
 
     def forward(self, features, weights, classes):
         maps = []

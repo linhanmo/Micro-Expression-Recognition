@@ -4,7 +4,7 @@ import numpy as np
 dbtype_dict = {'casme2':0, 'smic':1, 'samm':2}
 
 def main():
-    version = 67 # 0, 1, 2, 4
+    version = 67
     verFolder = 'v_{}'.format(version)
     alphas = range(0,1)
 
@@ -25,12 +25,10 @@ def main():
     for subject in subjects:
         idx = meta_dict['subid'].index(subject)
         subjectName = meta_dict['subject'][idx]
-        # open the training/val/test list file
         filePath = os.path.join('data','MEGC2019', verFolder, '{}_train.txt'.format(subjectName))
         train_f = open(filePath,'w')
         filePath = os.path.join('data','MEGC2019', verFolder, '{}_test.txt'.format(subjectName))
         test_f = open(filePath,'w')
-        # traverse each item, totally 442
         for i in range(0,sampleNum):
             for alpha in alphas:
                 fileDir = os.path.join(dataDir, 'flow_alpha{}'.format(alpha))

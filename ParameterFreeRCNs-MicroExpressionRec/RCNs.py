@@ -24,15 +24,12 @@ class RecConv(nn.Module):
         y = self.ffconv(x)
         y = self.rrconv(x + y)
         y = self.rrconv(x + y)
-        # y = self.rrconv(x + y)
         out = self.downsample (y)
 
         return out
 
 
 class RecNet(nn.Module):
-    """Recurent networks with single output
-    """
     def __init__(self, num_input, featuremaps, num_classes, num_layers):
         super(RecNet, self).__init__()
 
@@ -74,8 +71,6 @@ class RecNet(nn.Module):
         return x
 
 class RecNet_v2(nn.Module):
-    """Recurent networks with shallower architecture
-        """
     def __init__(self, num_input, featuremaps, num_classes):
         super(RecNet_v2, self).__init__()
 
@@ -108,8 +103,6 @@ class RecNet_v2(nn.Module):
         return x
 
 class RecNet_v3(nn.Module):
-    """Recurent networks with multiple outputs
-        """
     def __init__(self, num_input, featuremaps, num_classes, num_layers):
         super(RecNet_v3, self).__init__()
 

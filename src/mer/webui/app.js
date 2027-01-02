@@ -225,7 +225,6 @@ async function showPair(packet) {
   const useRaw=mode==='regions'||r.status!=='ok';
   const [left,right]=await Promise.all([decode(images.raw),useRaw?null:decode(images[mode])]);
   if (ticket!==state.paint) return;
-  // Commit both canvases, frame labels and scores in one paint after both images decode.
   showPosition(idx,left);
   const valid=r.status==='ok',peak=state.summary?.apex===r.frame;
   state.result=valid?r:null;

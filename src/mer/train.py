@@ -1,5 +1,3 @@
-"""Shared inner-fold training for E0–E3. Outer test inference lives in loso.py."""
-
 import hashlib
 import json
 import time
@@ -110,7 +108,6 @@ def metrics(scores, y):
 
 
 def training_targets(train_ids):
-    """Join AU metadata by ID only for the training subjects, in tensor order."""
     eligible = set(train_ids)
     lookup = {
         r["sample_id"]: r for r in read_csv(MANIFESTS / "casme2.csv") if r["sample_id"] in eligible
@@ -138,7 +135,6 @@ def training_targets(train_ids):
 
 
 def augment_batch(inputs, flip, targets=None):
-    """Flip raw u/v/strain and the corresponding anatomical targets together."""
     inputs = torch.where(flip[:, None, None, None], horizontal_flip(inputs), inputs)
     if targets is not None:
         targets = torch.where(flip[:, None], targets[:, [1, 0, 2, 3]], targets)
@@ -226,7 +222,6 @@ def weights_id(module):
 def fit_candidate(
     experiment, coefficient, fold, supervision, settings, out, *, save_every=0, resume=False
 ):
-    """Fit one candidate, select by inner UF1/UAR, and verify the saved state."""
     start = time.perf_counter()
     seed = settings["seed"]
     subject = settings["held_out"]
@@ -394,7 +389,6 @@ def smoke(subject, seed, device, epochs=None, models=("E0",)):
             candidates.append(fit_candidate(experiment, coefficient, fold, q, settings, dest))
     checks = check_candidates(candidates, fold)
     selected = {m: select_best([r for r in candidates if r["experiment"] == m]) for m in models}
-    # A single-model debug run must not replace the group comparison.
     if set(models) == {"E0", "E1", "E2", "E3"}:
         save_json(folder / "protocol.json", {"config": CONFIG, "run": settings, "checks": checks})
         write_report(report_dir, folder, candidates, selected, checks)

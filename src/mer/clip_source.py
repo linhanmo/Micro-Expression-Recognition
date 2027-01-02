@@ -1,5 +1,3 @@
-"""File and dataset adapters for the two-pane app. No emotion labels are needed."""
-
 from __future__ import annotations
 
 import bisect
@@ -16,7 +14,6 @@ from PIL import Image
 from .common import MANIFESTS, ROOT, read_csv
 from .runtime import IMAGE_EXT, VIDEO_EXT, Clip, frame_paths
 
-# CAS(ME)^2code_final.xlsx / naming rule2: recording prefix -> clip prefix.
 RECORDINGS = {
     "0101": "disgust1",
     "0102": "disgust2",
@@ -72,7 +69,6 @@ def catalog():
 
 
 def fingerprint(path):
-    # Match a copied recording by full contents. Only known sizes need hashing.
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
@@ -116,7 +112,6 @@ def local_recordings():
 
 
 def known_events(path, items, keys=()):
-    """Prefer a recording match; never resolve ambiguous subject IDs by a basename alone."""
     if keys:
         found = sorted([i for i in items if i.sample_id in keys], key=lambda i: i.onset)
         if len(found) > 1 and found[0].subject.startswith("sub"):
@@ -175,7 +170,6 @@ class Source:
         return idx
 
     def bounds(self, event):
-        """First video number, inclusive start/end and whether both boundaries match."""
         first = 1
         if event:
             start, end = event.onset, event.offset
@@ -201,7 +195,6 @@ class Source:
         return first, self.frame_no(0, first), self.frame_no(len(self.numbers) - 1, first), False
 
     def clip(self, event, first, onset, current):
-        """Exact input pair for exporting a selected frame at native resolution."""
         self.index(onset, first)
         self.index(current, first)
         if onset >= current:
@@ -256,7 +249,6 @@ def open_source(path, items):
 
 
 class Player:
-    """Decode on demand. Long recordings do not accumulate raw frames in memory."""
 
     def __init__(self, source):
         self.source = source

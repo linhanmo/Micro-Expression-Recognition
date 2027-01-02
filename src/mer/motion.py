@@ -1,5 +1,3 @@
-"""Two-frame alignment, unnormalised u/v/strain and source-only input cache."""
-
 import hashlib
 import os
 
@@ -26,7 +24,6 @@ QC = REPORTS / "preprocess_qc"
 
 
 def similarity(src, dst):
-    # Least-squares similarity with no reflection: x'=a*x-b*y+tx, y'=b*x+a*y+ty.
     src = np.asarray(src, dtype=np.float64)
     dst = np.asarray(dst, dtype=np.float64)
     s = src - src.mean(0)

@@ -1,5 +1,3 @@
-"""Workspace paths and deterministic, UTF-8 experiment records."""
-
 import csv
 import hashlib
 import json
@@ -28,7 +26,6 @@ def stable_id(data):
 
 @contextmanager
 def atomic_path(path):
-    """Publish only complete files, including on a Ctrl+C during serialization."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(
         dir=path.parent, prefix="." + path.name + ".", suffix=".tmp", delete=False
@@ -50,6 +47,13 @@ def save_json(path, data):
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def same_source_revision(component, recorded, current):
+    if recorded == current:
+        return True
+    versions = read_json(ROOT / "configs/source_revisions.json")[component]
+    return recorded in versions and current in versions
 
 
 def save_csv(path, rows, fields=None):

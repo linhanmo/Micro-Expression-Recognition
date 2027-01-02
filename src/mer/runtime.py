@@ -1,5 +1,3 @@
-"""Local clip input and CPU inference, shared by the desktop app and P6 measurement."""
-
 from __future__ import annotations
 
 import os
@@ -82,7 +80,6 @@ def examples():
 
 
 def frame_paths(path: Path):
-    """Use the last numeric run, not alphabetical order, and reject ambiguous IDs."""
     paths = {}
     for file in path.iterdir():
         if file.suffix.lower() not in IMAGE_EXT or not file.is_file():
@@ -103,7 +100,6 @@ def read_pair(clip: Clip):
     clip.check()
     indices = (clip.onset, clip.apex)
     if clip.path.is_dir():
-        # Manifest inputs already have audited, unambiguous paths. Always decode the two images.
         files = (
             dict(zip(indices, clip.indexed_paths, strict=True))
             if clip.indexed_paths
@@ -119,7 +115,6 @@ def read_pair(clip: Clip):
             except OSError as exc:
                 raise ValueError(f"无法解码图片：{files[idx].name}") from exc
     else:
-        # Decode in presentation order from frame zero. Keyframe seeking can be off by one.
         cap = cv2.VideoCapture(str(clip.path))
         try:
             if not cap.isOpened():
@@ -181,7 +176,6 @@ class Predictor:
 
 
 def load_predictor(model_id="E3", seed=42, fold=""):
-    """Select without using any evaluation labels. Check the identity before loading."""
     from .loso import RUN
     from .transfer import frozen_models, load_net, source_protocol
 
@@ -261,7 +255,6 @@ class Result:
 
 
 class Engine:
-    """Reuse a detector and a flow solver; never reuse decoded frames or motion maps."""
 
     def __init__(self):
         self.flow = make_flow()
@@ -316,7 +309,6 @@ class Engine:
 
 
 def reference(result: Result):
-    """Post-inference comparison only: saved scores never feed the engine."""
     key = result.clip.sample_id
     if not key:
         return None

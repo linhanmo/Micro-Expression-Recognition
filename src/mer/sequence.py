@@ -1,5 +1,3 @@
-"""Online onset-to-current inference and local deformation peak selection for the Web UI."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,20 +16,15 @@ from .runtime import LABELS, STAGES
 
 @lru_cache(maxsize=1)
 def region_pixels():
-    # Motion lives on the 60x60 template, not on the pooled 14x14 classifier grid.
     y, x = np.indices((SETTINGS["size"], SETTINGS["size"]))
     return tuple(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 for cx, cy, rx, ry in geometry())
 
 
 def local_strength(strain):
-    """Strongest regional 90th percentile; exclude face boundaries and single-pixel spikes."""
     return max(float(np.percentile(strain[m], 90)) for m in region_pixels())
 
 
 def estimate_peak(frames, fps):
-    """Filter a score curve, without reading labels, known apex or predicted classes."""
-    # A short triangular window suppresses isolated spikes. A missing observation
-    # never becomes a peak, and sparse frames retain their actual time separation.
     radius = max(1, round((fps or 30) * 0.015))
     usable = [row for row in frames if row["status"] == "ok"]
     observations = [row for row in frames if row["strength"] is not None]
@@ -93,14 +86,11 @@ def classify(reference, current, flow, predictor, times):
 
 
 def scan_frames(source, first, start, end, engine, predictor, lock, render):
-    """Yield matched display pairs as each frame is processed, then a clip decision."""
     times = dict.fromkeys(STAGES, 0.0)
     frames = []
     reader = Player(source)
     reference = None
     try:
-        # Start at decoder frame zero as in read_pair; it also avoids approximate
-        # keyframe seeks on long recordings. Decode the interval in a single pass.
         if reader.cap is not None:
             tick = perf_counter()
             for _ in range(start):

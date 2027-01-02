@@ -1,5 +1,3 @@
-"""Matched CPU measurement of frozen E0 and E3, isolated processes, batch size 1."""
-
 from __future__ import annotations
 
 import multiprocessing as mp
@@ -70,7 +68,6 @@ def peak_bytes():
 
 
 def model_cost(model, export=None):
-    """Count executed conv/linear layers once per call, including tied recurrent calls."""
     net = model.model
     components = {
         "conv": 0,
@@ -98,7 +95,6 @@ def model_cost(model, export=None):
     finally:
         for h in hooks:
             h.remove()
-    # Same classifier weights are also dotted with shallow features for each CAM.
     components["class_attention"] = getattr(net, "backbone", net).classifier.weight.numel()
     if detail.weights is not None:
         components["region_pool"] = net.masks.numel() * net.heads[0].in_features
@@ -205,7 +201,6 @@ def receive(channel, stage):
 
 
 def measured(models, clips, dest):
-    """Interleave model order per pair. Only one child is executing a trial at a time."""
     ctx = mp.get_context("spawn")
     workers = {}
     stats = {}
